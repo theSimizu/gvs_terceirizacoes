@@ -22,18 +22,6 @@
   <img src="https://img.shields.io/badge/Testes-194_aprovados-2EA44F?style=for-the-badge&logo=junit5&logoColor=white" alt="194 testes aprovados" />
 </p>
 
-<p>
-  <a href="#sobre-o-projeto">Sobre</a> •
-  <a href="#funcionalidades">Funcionalidades</a> •
-  <a href="#arquitetura">Arquitetura</a> •
-  <a href="#como-executar">Como Executar</a> •
-  <a href="#perfis-de-acesso">Perfis de Acesso</a> •
-  <a href="#acessibilidade">Acessibilidade</a> •
-  <a href="#testes-e-validacao">Testes</a> •
-  <a href="#documentacao">Documentação</a> •
-  <a href="#equipe">Equipe</a>
-</p>
-
 </div>
 
 ---

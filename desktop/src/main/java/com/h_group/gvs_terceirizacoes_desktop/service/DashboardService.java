@@ -59,7 +59,10 @@ public class DashboardService {
 				.collect(Collectors.groupingBy(Function.identity(), TreeMap::new, Collectors.counting()));
 
 		return new DashboardSummary(clients.size(), availableProvidersCount, activeContractsCount, ordersByStatus,
-				providersBySpecialty);
+				providersBySpecialty, contracts.stream()
+						.filter(c -> ACTIVE_STATUS.equals(c.status()) && c.endDate()!=null)
+						.filter(c -> !c.endDate().isBefore(java.time.LocalDate.now()) && !c.endDate().isAfter(java.time.LocalDate.now().plusDays(30)))
+						.sorted(java.util.Comparator.comparing(ContractDTO::endDate)).toList());
 	}
 
 }

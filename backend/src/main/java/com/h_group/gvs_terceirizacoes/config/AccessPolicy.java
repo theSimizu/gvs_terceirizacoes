@@ -24,6 +24,7 @@ public final class AccessPolicy {
         if (role != UserRole.USER) {
             return false;
         }
+        if (path.equals("/api/usuarios") || path.startsWith("/api/usuarios/")) return false;
         if (method.equals("GET") || method.equals("HEAD")) {
             return true;
         }

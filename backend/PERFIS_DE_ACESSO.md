@@ -26,7 +26,9 @@ Se as duas primeiras variáveis estiverem vazias, nenhuma conta especial será c
 
 Depois de criar e verificar a conta inicial, remova as variáveis de bootstrap do ambiente de execução. Elas não são necessárias para os próximos logins. Não existe senha administrativa padrão nem escolha de perfil no cadastro público.
 
-Alterar perfis de contas existentes exige uma operação administrativa controlada no banco nesta etapa. Ainda não há tela de gestão de contas/perfis. Não compartilhar a conta ADM entre os integrantes como substituto das contas individuais.
+Na área autenticada, a seção **Perfis de acesso**, visível somente a ADM, lista as contas e permite promover ou rebaixar o perfil após confirmação. A API também protege a leitura dessa lista: GET /api/usuarios e PUT /api/usuarios/{id}/perfil são exclusivos de administradores. O corpo da alteração é {"role":"adm"} ou {"role":"user"}. Respostas não contêm senha nem hash.
+
+O administrador não pode remover o próprio acesso administrativo. A gravação bloqueia as contas durante a verificação, revalida o perfil de quem solicitou e preserva ao menos um ADM. Tokens existentes passam a obedecer ao novo perfil imediatamente no servidor; para atualizar os menus locais, encerre a sessão e entre novamente. Não compartilhar a conta ADM entre os integrantes como substituto das contas individuais.
 
 ## Banco existente
 
@@ -48,4 +50,4 @@ Com JDK 25 e Maven preparados, execute `mvnw.cmd test` dentro de `backend` e dep
 
 Para o ensaio manual, entre com uma conta user, consulte os cadastros, crie/atualize uma ordem e confira que os comandos administrativos não aparecem. Tente a mesma gravação administrativa pela API com o token user e confira 403. Entre com ADM e repita a operação autorizada. Verifique também reinício, restauração de sessão e conta excluída.
 
-O histórico continua auxiliar: sua gravação é solicitada pelo desktop e não é uma trilha de auditoria inviolável. Esta alteração não implementa gestão de contas, recuperação de senha, inativação de usuário ou revogação de todos os tokens no logout.
+O histórico continua auxiliar: sua gravação é solicitada pelo desktop e não é uma trilha de auditoria inviolável. A gestão atual altera perfis; não implementa exclusão de contas, recuperação de senha, inativação de usuário ou revogação de todos os tokens no logout.

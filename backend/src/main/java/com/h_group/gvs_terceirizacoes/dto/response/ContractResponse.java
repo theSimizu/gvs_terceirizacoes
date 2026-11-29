@@ -19,7 +19,8 @@ public record ContractResponse(
         BigDecimal agreedValue,
         ContractStatus status,
         Instant createdAt,
-        Instant updatedAt
+        Instant updatedAt,
+        String number
 ) {
 
     public static ContractResponse from(Contract contract) {
@@ -34,7 +35,8 @@ public record ContractResponse(
                 contract.getAgreedValue(),
                 contract.getStatus(),
                 contract.getCreatedAt(),
-                contract.getUpdatedAt()
+                contract.getUpdatedAt(),
+                contract.getNumber()
         );
     }
 }

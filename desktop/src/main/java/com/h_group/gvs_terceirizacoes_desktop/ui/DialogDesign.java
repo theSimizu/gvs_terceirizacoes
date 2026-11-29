@@ -49,10 +49,39 @@ final class DialogDesign {
 		Label subtitle = new Label(description);
 		subtitle.getStyleClass().add("dialog-subtitle");
 		subtitle.setWrapText(true);
-		VBox header = new VBox(7, eyebrow, heading, subtitle);
+		String normalized = title.toLowerCase(java.util.Locale.ROOT);
+		Label icon = new Label(normalized.contains("editar") ? "✎" : normalized.contains("novo") || normalized.contains("nova") ? "+" : "i");
+		icon.getStyleClass().addAll("dialog-action-icon", "info-icon");
+		javafx.scene.layout.HBox titleRow = new javafx.scene.layout.HBox(12, icon, heading);
+		titleRow.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+		VBox header = new VBox(7, titleRow, subtitle);
 		header.getStyleClass().add("dialog-heading");
 		pane.setHeader(header);
 		return pane;
+	}
+
+	static void validation(Window owner, String message) {
+		javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.WARNING);
+		configure(alert, owner, "Confira os dados", "Revise o campo indicado e tente novamente.");
+		Label text = new Label(message);
+		text.setWrapText(true);
+		alert.getDialogPane().setContent(text);
+		alert.getButtonTypes().setAll(new javafx.scene.control.ButtonType("Entendi", javafx.scene.control.ButtonBar.ButtonData.OK_DONE));
+		alert.showAndWait();
+	}
+
+	static void actionIcon(Dialog<?> dialog) {
+		String title = dialog.getTitle() == null ? "" : dialog.getTitle().toLowerCase(java.util.Locale.ROOT);
+		boolean danger = title.contains("excluir");
+		Label icon = new Label(danger ? "×" : title.contains("editar") ? "✎" : title.contains("status") || title.contains("encerrar") ? "↻" : "i");
+		icon.getStyleClass().addAll("dialog-action-icon", danger ? "danger-icon" : "info-icon");
+		dialog.setGraphic(icon);
+		dialog.getDialogPane().getButtonTypes().forEach(type -> {
+			if (type.getButtonData() == javafx.scene.control.ButtonBar.ButtonData.OK_DONE) {
+				var node = dialog.getDialogPane().lookupButton(type);
+				if (node != null) node.getStyleClass().add(danger ? "btn-danger" : "btn-primary");
+			}
+		});
 	}
 
 	static ScrollPane form(VBox fields, int... fullWidthFields) {

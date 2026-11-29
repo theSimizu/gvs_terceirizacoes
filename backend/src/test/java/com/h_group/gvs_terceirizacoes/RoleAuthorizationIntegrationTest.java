@@ -30,6 +30,7 @@ class RoleAuthorizationIntegrationTest {
     @Autowired private PasswordEncoder passwords;
     @Autowired private JwtService jwt;
     @Autowired private ObjectMapper mapper;
+    @Autowired private com.h_group.gvs_terceirizacoes.service.ContractNumberService numbers;
     private User admin;
     private User user;
     private String adminToken;
@@ -41,6 +42,53 @@ class RoleAuthorizationIntegrationTest {
         user = account(UserRole.USER);
         adminToken = jwt.generateToken(admin);
         userToken = jwt.generateToken(user);
+    }
+
+    @Test
+    void concurrentIssuanceNeverReusesNumbersAndBackfillIsStable() throws Exception {
+        try (var executor = java.util.concurrent.Executors.newFixedThreadPool(4)) {
+            var jobs = new java.util.ArrayList<java.util.concurrent.Future<String>>();
+            for (int i=0;i<12;i++) jobs.add(executor.submit(numbers::next));
+            var issued = new java.util.HashSet<String>();
+            for (var job : jobs) assertTrue(issued.add(job.get(20, java.util.concurrent.TimeUnit.SECONDS)));
+            assertEquals(12, issued.size());
+        }
+        Contract legacy = contract();
+        UUID id=legacy.getId();
+        numbers.run(null);
+        String assigned=contracts.findById(id).orElseThrow().getNumber();
+        assertNotNull(assigned);
+        numbers.run(null);
+        assertEquals(assigned, contracts.findById(id).orElseThrow().getNumber());
+    }
+
+    @Test
+    void onlyAdminCanManageRolesAndNeverReceivesPasswords() throws Exception {
+        mvc.perform(get("/api/usuarios")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/usuarios").header("Authorization","Bearer "+userToken)).andExpect(status().isForbidden());
+        mvc.perform(put("/api/usuarios/"+admin.getId()+"/perfil").header("Authorization","Bearer "+userToken)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"role\":\"adm\"}")).andExpect(status().isForbidden());
+        mvc.perform(get("/api/usuarios").header("Authorization","Bearer "+adminToken))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[*].password").doesNotExist());
+        mvc.perform(put("/api/usuarios/"+user.getId()+"/perfil").header("Authorization","Bearer "+adminToken)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"role\":\"adm\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.role").value("adm"));
+        mvc.perform(get("/api/usuarios").header("Authorization","Bearer "+userToken)).andExpect(status().isOk());
+        mvc.perform(put("/api/usuarios/"+user.getId()+"/perfil").header("Authorization","Bearer "+adminToken)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"role\":\"user\"}")).andExpect(status().isOk());
+        mvc.perform(get("/api/usuarios").header("Authorization","Bearer "+userToken)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void preventsSelfDemotionAndInvalidOrMissingProfiles() throws Exception {
+        String route="/api/usuarios/"+admin.getId()+"/perfil";
+        mvc.perform(put(route).header("Authorization","Bearer "+adminToken).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"role\":\"user\"}")).andExpect(status().isConflict());
+        mvc.perform(put(route).header("Authorization","Bearer "+adminToken).contentType(MediaType.APPLICATION_JSON)
+                .content("{}")).andExpect(status().isBadRequest());
+        mvc.perform(put(route).header("Authorization","Bearer "+adminToken).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"role\":\"owner\"}")).andExpect(status().isBadRequest());
+        assertEquals(UserRole.ADM,users.findById(admin.getId()).orElseThrow().getRole());
     }
 
     @Test

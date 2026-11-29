@@ -7,6 +7,7 @@ public record DashboardSummary(
 		long availableProvidersCount,
 		long activeContractsCount,
 		Map<String, Long> ordersByStatus,
-		Map<String, Long> providersBySpecialty
+		Map<String, Long> providersBySpecialty,
+		java.util.List<ContractDTO> expiringContracts
 ) {
 }

@@ -122,6 +122,8 @@ public class ContractFormDialog {
 		valueField.setTextFormatter(InputMasks.currency());
 		valueField.setPromptText("R$ 0,00");
 
+		DateControls.configure(startDatePicker);
+		DateControls.configure(endDatePicker);
 		startDatePicker.setConverter(dateConverter());
 		startDatePicker.setPromptText("dd/mm/aaaa");
 		endDatePicker.setConverter(dateConverter());
@@ -305,6 +307,7 @@ public class ContractFormDialog {
 	}
 
 	private void showError(String text) {
+		DialogDesign.validation(dialog.getDialogPane().getScene().getWindow(), text);
 		errorLabel.setText(text);
 		errorLabel.setVisible(true);
 		errorLabel.setManaged(true);

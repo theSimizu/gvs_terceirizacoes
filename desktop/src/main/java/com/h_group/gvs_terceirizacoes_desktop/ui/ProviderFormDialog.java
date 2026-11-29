@@ -201,6 +201,7 @@ public class ProviderFormDialog {
 	}
 
 	private void showError(String text) {
+		DialogDesign.validation(dialog.getDialogPane().getScene().getWindow(), text);
 		errorLabel.setText(text);
 		errorLabel.setVisible(true);
 		errorLabel.setManaged(true);

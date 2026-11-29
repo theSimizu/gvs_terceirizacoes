@@ -84,3 +84,17 @@ Para diagnóstico, comece por `docker compose ps`. Logs podem ser consultados lo
 Em 10/11/2026, foram aprovados os 33 testes do backend e um ensaio local isolado com o build Java 25 e MySQL 8.0.46. Foram conferidos: recusa de segredos vazios, porta publicada alternativa, base/URL interna, primeiro ADM, cadastro/login USER, identidade da sessão, HTTP 403 para gravação administrativa por USER e OpenAPI. A conta e a sessão permaneceram válidas após reiniciar a API e após recriar o container MySQL reutilizando seu volume. Os recursos descartáveis desse ensaio foram removidos ao terminar.
 
 Esse resultado valida a configuração local dos containers. O ensaio físico dos três computadores e o procedimento de backup/restauração do grupo continuam pendentes.
+
+## Dados fictícios para apresentação
+
+Com a API pronta, execute na pasta backend usando PowerShell:
+
+```powershell
+.\Popular-Demonstracao.ps1
+```
+
+Informe uma conta ADM; a senha é solicitada sem eco e não fica em arquivo. Para outro servidor, acrescente -ApiUrl http://IP:8080/api. O comando cria cinco clientes, cinco prestadores, cinco contratos e cinco ordens, com nomes iniciados por [DEMO GVS], documentos sintéticos, emails no domínio reservado demo.gvs.invalid e telefones sem destino real. Esses dados servem apenas à demonstração; a validação de documentos atual é de formato/tamanho.
+
+Reexecutar reutiliza os emails, os pares cliente/prestador e as descrições das ordens, sem duplicar o conjunto. O comando não limpa cadastros existentes nem executa SQL. Como cada chamada usa uma transação da API, uma interrupção pode deixar o conjunto parcial; execute novamente para completar. Os exemplos permanecem no banco até exclusão explícita e respeitam os vínculos normais entre ordens e contratos.
+
+As senhas de contas são armazenadas com BCrypt. Não mantenha cópias de senhas em JSON, código ou documentação; use entrada protegida no terminal ou um gerenciador de credenciais do sistema. As estações usam contas individuais e não precisam de credenciais MySQL.

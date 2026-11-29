@@ -168,11 +168,13 @@ public class ClientsPage implements Page {
 		Label placeholder = new Label("Nenhum registro encontrado.");
 		placeholder.getStyleClass().add("table-placeholder");
 		table.setPlaceholder(placeholder);
-		VBox.setVgrow(table, Priority.ALWAYS);
+		table.setPrefHeight(420);
+		table.setMinHeight(160);
+		table.setMaxHeight(420);
 
 		HBox pagination = new HBox(12, previousButton, pageLabel, nextButton);
 		pagination.getStyleClass().add("pagination-bar");
-		pagination.setAlignment(Pos.CENTER_RIGHT);
+		pagination.setAlignment(Pos.CENTER_LEFT);
 
 		cardsScroll.setFitToWidth(true);
 		cardsScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
@@ -226,7 +228,7 @@ public class ClientsPage implements Page {
 	private void configureTable() {
 		table.getStyleClass().add("data-table");
 		table.setEditable(false);
-		table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+		table.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
 
 		TableColumn<ClientDTO, String> legalName = sortedColumn("legalName", "Nome / razão social", ClientDTO::legalName);
 		legalName.setPrefWidth(260);
@@ -339,7 +341,8 @@ public class ClientsPage implements Page {
 
 	private Button linkButton(String text, String styleClass, EventHandler<ActionEvent> handler) {
 		Button button = new Button(text);
-		button.getStyleClass().add(styleClass);
+		button.setMinWidth(Region.USE_PREF_SIZE);
+		button.getStyleClass().addAll(styleClass, "action-button");
 		button.setOnAction(handler);
 		return button;
 	}
@@ -553,7 +556,7 @@ public class ClientsPage implements Page {
 		ButtonType cancel = new ButtonType("Cancelar", ButtonBar.ButtonData.CANCEL_CLOSE);
 		alert.getButtonTypes().setAll(confirm, cancel);
 
-		Optional<ButtonType> choice = alert.showAndWait();
+		Optional<ButtonType> choice = DialogDesignAction.show(alert);
 		if (choice.isEmpty() || choice.get() != confirm) {
 			return;
 		}

@@ -26,7 +26,7 @@ final class AuthLayout {
 		footer.getStyleClass().add("brand-footer");
 		Region gap = new Region();
 		VBox.setVgrow(gap, Priority.ALWAYS);
-		VBox brand = new VBox(22, BrandMark.create(180), eyebrow, description, gap, footer);
+		VBox brand = new VBox(22, BrandMark.create(180), description, gap, footer);
 		brand.getStyleClass().add("auth-brand");
 		brand.setPrefWidth(420);
 		brand.setMinWidth(300);

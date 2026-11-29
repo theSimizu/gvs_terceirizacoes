@@ -34,6 +34,7 @@ public class DashboardPage implements Page {
 
 	private final Label contractsValue = new Label("0");
 
+	private final VBox attention = new VBox(10);
 	private final PieChart ordersChart = new PieChart();
 	private final Label ordersSummary = new Label();
 	private final Label providersSummary = new Label();
@@ -56,9 +57,9 @@ public class DashboardPage implements Page {
 	@Override
 	public Node build() {
 		HBox stats = new HBox(24,
-				statCard("Clientes Cadastrados", clientsValue),
-				statCard("Prestadores Disponíveis", providersValue),
-				statCard("Contratos Ativos", contractsValue));
+				statCard("Clientes Cadastrados", clientsValue, "clientes"),
+				statCard("Prestadores Disponíveis", providersValue, "prestadores"),
+				statCard("Contratos Ativos", contractsValue, "contratos"));
 
 		VBox ordersCard = chartCard("Status das Ordens de Serviço", ordersChart);
 		VBox providersCard = chartCard("Especialidades dos Prestadores", providersChart);
@@ -69,7 +70,7 @@ public class DashboardPage implements Page {
 		VBox stackedCharts = new VBox(24);
 		VBox stackedStats = new VBox(16);
 		var statCards = java.util.List.copyOf(stats.getChildren());
-		VBox root = new VBox(24, stats, charts);
+		VBox root = new VBox(24, stats, charts, attention);
 		UiPreferences.get().observe(root, value -> {
 			var targetCharts = value.fontPercent() >= 150 ? stackedCharts : charts;
 			var targetStats = value.fontPercent() >= 150 ? stackedStats : stats;
@@ -103,8 +104,8 @@ public class DashboardPage implements Page {
 			summary.getStyleClass().add("chart-summary");
 		}
 		UiPreferences.get().observe(ordersChart, value -> {
-			ordersChart.setAnimated(!value.reducedMotion());
-			providersChart.setAnimated(!value.reducedMotion());
+			ordersChart.setAnimated(false);
+			providersChart.setAnimated(false);
 		});
 		ordersChart.setLegendSide(Side.BOTTOM);
 		ordersChart.setLabelsVisible(true);
@@ -112,6 +113,10 @@ public class DashboardPage implements Page {
 		ordersChart.setPrefHeight(280);
 		ordersChart.setMaxWidth(Double.MAX_VALUE);
 
+		NumberAxis axis = (NumberAxis) providersChart.getYAxis();
+		axis.setAutoRanging(false); axis.setLowerBound(0); axis.setUpperBound(1); axis.setTickUnit(1);
+		axis.setMinorTickVisible(false);
+		providersChart.setLegendVisible(false);
 		providersChart.setLegendSide(Side.BOTTOM);
 		providersChart.setMinHeight(260);
 		providersChart.setPrefHeight(280);
@@ -138,7 +143,17 @@ public class DashboardPage implements Page {
 		});
 	}
 
-	private void applySummary(DashboardSummary summary) {
+	void applySummary(DashboardSummary summary) {
+		attention.getChildren().clear();
+		Label heading=new Label("Pontos de atenção · próximos 30 dias"); heading.getStyleClass().add("chart-title");
+		attention.getChildren().add(heading); attention.getStyleClass().setAll("chart-card");
+		if (summary.expiringContracts().isEmpty()) attention.getChildren().add(new Label("Nenhum contrato ativo vence nos próximos 30 dias."));
+		for (var contract : summary.expiringContracts()) {
+			long days=java.time.temporal.ChronoUnit.DAYS.between(java.time.LocalDate.now(),contract.endDate());
+			Button link=new Button("Contrato "+contract.displayNumber()+" · "+(contract.client()==null?"Cliente":contract.client().legalName())+" · "+(days==0?"vence hoje":"vence em "+days+" dias"));
+			link.setWrapText(true); link.getStyleClass().add("btn-secondary");
+			link.setOnAction(e -> shell.navigate("contratos")); attention.getChildren().add(link);
+		}
 		clientsValue.setText(Long.toString(summary.clientsCount()));
 		providersValue.setText(Long.toString(summary.availableProvidersCount()));
 		contractsValue.setText(Long.toString(summary.activeContractsCount()));
@@ -162,10 +177,17 @@ public class DashboardPage implements Page {
 		orderLabels.forEach((status, label) -> {
 			long count = summary.ordersByStatus().getOrDefault(status, 0L);
 			if (count > 0) {
-				ordersChart.getData().add(new PieChart.Data(label + " (" + count + ")", count));
+				PieChart.Data item=new PieChart.Data(label + " (" + count + ")", count);
+				item.nodeProperty().addListener((o,a,node) -> { if(node!=null) node.getStyleClass().add("order-"+status); });
+				ordersChart.getData().add(item);
+				if(item.getNode()!=null) item.getNode().getStyleClass().add("order-"+status);
 			}
 		});
 
+		NumberAxis axis=(NumberAxis)providersChart.getYAxis();
+		long maximum=summary.providersBySpecialty().values().stream().mapToLong(Long::longValue).max().orElse(0);
+		double step=Math.max(1,Math.ceil(maximum/5.0));
+		axis.setUpperBound(Math.max(1,Math.ceil(maximum/step)*step)); axis.setTickUnit(step);
 		providersChart.getData().clear();
 		XYChart.Series<String, Number> series = new XYChart.Series<>();
 		series.setName("Quantidade");
@@ -182,7 +204,7 @@ public class DashboardPage implements Page {
 		return "Não foi possível carregar os dados do dashboard. Verifique a conexão com o servidor.";
 	}
 
-	private VBox statCard(String title, Label value) {
+	private VBox statCard(String title, Label value, String destination) {
 		Label titleLabel = new Label(title);
 		titleLabel.setWrapText(true);
 		titleLabel.getStyleClass().add("stat-title");
@@ -190,6 +212,10 @@ public class DashboardPage implements Page {
 
 		VBox card = new VBox(6, titleLabel, value);
 		card.getStyleClass().add("stat-card");
+		card.setFocusTraversable(true); card.setAccessibleRole(javafx.scene.AccessibleRole.BUTTON);
+		card.setAccessibleText(title+". Abrir seção.");
+		card.setOnMouseClicked(e -> shell.navigate(destination));
+		card.setOnKeyPressed(e -> { if(e.getCode()==javafx.scene.input.KeyCode.ENTER || e.getCode()==javafx.scene.input.KeyCode.SPACE) { shell.navigate(destination); e.consume(); } });
 		card.setMaxWidth(Double.MAX_VALUE);
 		HBox.setHgrow(card, Priority.ALWAYS);
 		return card;

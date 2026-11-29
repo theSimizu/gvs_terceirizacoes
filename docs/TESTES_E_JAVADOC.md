@@ -22,7 +22,9 @@ Em outro terminal, na pasta `desktop`:
 
 O desktop inclui testes de controles JavaFX e precisa de ambiente gráfico com bibliotecas nativas compatíveis. Não pressupõe execução em servidor sem interface gráfica.
 
-Em **29/11/2026**, foram aprovados **39 testes backend e 155 desktop, total de 194**, sem falhas, erros ou testes ignorados. A revisão inclui CPF/CNPJ, normalização/duplicidade e preservação de registros legados, validações do formulário, cartões por perfil e formação segura dos links WhatsApp. Cliques de teste usam callbacks controlados; não abrem conversas reais.
+Em **29/11/2026**, foram aprovados **42 testes backend e 161 desktop, total de 203**, sem falhas, erros ou testes ignorados. A revisão inclui CPF/CNPJ, normalização/duplicidade e preservação de registros legados, validações do formulário, cartões por perfil e formação segura dos links WhatsApp. Cliques de teste usam callbacks controlados; não abrem conversas reais. A revisão de usabilidade acrescenta emissão concorrente e atribuição de números aos contratos existentes, gestão de perfis com token já emitido, filtro inclusivo de auditoria, atualização repetida dos gráficos, mudança efetiva de paleta, lateral fixa e fronteiras dos avisos de vencimento. Testes de layout/CSS usam cenas sem exibir janelas.
+
+Na base MySQL local, foi feito backup privado antes de reconstruir somente a API. O registro original de cada um dos quatro recursos foi preservado, o contrato existente recebeu número e cinco exemplos de cada tipo foram criados pela API. Duas reexecuções do comando de demonstração não criaram duplicatas. O banco ficou com seis clientes, seis prestadores, seis contratos e seis ordens. Este é um ensaio local, não a validação das três máquinas nem da restauração do backup.
 
 Em **18/11/2026**, a suíte desktop passou com **147 testes**, sem falhas, erros ou testes ignorados, incluindo preferências de aparência, persistência, tamanho da fonte, atalhos e amostras de contraste, que continuam na suíte atual. O escopo está descrito em [acessibilidade visual](../desktop/ACESSIBILIDADE.md).
 

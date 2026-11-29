@@ -45,6 +45,7 @@ public class AppShell {
 	private final HBox actionBox = new HBox(12);
 	private final Label loadingLabel = new Label("Carregando dados...");
 	private final Label messageLabel = new Label();
+	private final VBox appearanceHost = new VBox();
 	private final StackPane contentHost = new StackPane();
 
 	public AppShell(
@@ -66,12 +67,15 @@ public class AppShell {
 				dependencies.auditLog()));
 		pages.put("ordens", new ServiceOrdersPage(this, dependencies.serviceOrderService(),
 				dependencies.serviceOrderValidator(), dependencies.contractService(), dependencies.auditLog()));
-		pages.put("historico", new HistoryPage(this, dependencies.historyService()));
+		pages.put("historico", new HistoryPage(this, dependencies.historyService(), dependencies.contractService()));
+		if (authSession.isAdministrator()) pages.put("usuarios", new UsersPage(this, dependencies.userService()));
+		pages.put("sobre", new AboutPage());
 	}
 
 	public Parent build() {
 		BorderPane root = new BorderPane();
 		root.getStyleClass().add("dashboard-root");
+		root.getProperties().put("appearance-host", appearanceHost);
 		root.setLeft(buildSidebar());
 		root.setCenter(buildMain());
 		navigate(DASHBOARD);
@@ -145,14 +149,13 @@ public class AppShell {
 		return authSession.isAdministrator();
 	}
 
-	private ScrollPane buildSidebar() {
-		Label brandCaption = new Label("Gestão de serviços");
-		brandCaption.getStyleClass().add("brand-caption");
-		VBox header = new VBox(8, BrandMark.create(124), brandCaption);
+	private VBox buildSidebar() {
+		VBox header = new VBox(BrandMark.create(124));
 		header.getStyleClass().add("sidebar-header");
 		header.setAlignment(Pos.CENTER_LEFT);
 
 		VBox nav = new VBox(8);
+		nav.setMinHeight(0);
 		nav.getStyleClass().add("sidebar-nav");
 		VBox.setVgrow(nav, Priority.ALWAYS);
 		pages.forEach((target, page) -> nav.getChildren().add(navButton(page.title(), target)));
@@ -162,18 +165,35 @@ public class AppShell {
 		footer.getChildren().addAll(buildUserInfo(), buildLogoutButton());
 
 		VBox sidebar = new VBox(header, nav, footer);
+		sidebar.setMinHeight(0);
 		sidebar.getStyleClass().add("sidebar");
 		sidebar.setPrefWidth(244);
 		sidebar.setMinWidth(0);
 		sidebar.setMaxWidth(Double.MAX_VALUE);
-		ScrollPane scroll = new ScrollPane(sidebar);
-		scroll.getStyleClass().add("sidebar-scroll");
-		scroll.setFitToWidth(true);
-		scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-		scroll.setPrefWidth(244);
-		scroll.setMinWidth(244);
-		scroll.setMaxWidth(244);
-		return scroll;
+		sidebar.setMinWidth(220);
+		sidebar.setMaxWidth(244);
+		Runnable arrange = () -> {
+			boolean compact = UiPreferences.get().current().fontPercent() >= 150
+					|| (sidebar.getHeight() > 0 && sidebar.getHeight() < 620);
+			sidebar.setMinWidth(compact ? 112 : 244);
+			sidebar.setPrefWidth(compact ? 112 : 244);
+			sidebar.setMaxWidth(compact ? 112 : 244);
+			header.setStyle(compact ? "-fx-padding: 16px 12px;" : "");
+			var logo = (javafx.scene.image.ImageView) ((StackPane) header.getChildren().getFirst()).getChildren().getFirst();
+			logo.setFitWidth(compact ? 64 : 124);
+			for (Button button : navButtons) {
+				button.setContentDisplay(compact ? javafx.scene.control.ContentDisplay.GRAPHIC_ONLY : javafx.scene.control.ContentDisplay.LEFT);
+				button.setTooltip(new javafx.scene.control.Tooltip(button.getText()));
+				button.setAccessibleText(button.getText());
+			}
+			HBox info = (HBox) footer.getChildren().getFirst();
+			Node details = info.getChildren().getLast();
+			details.setVisible(!compact); details.setManaged(!compact);
+			info.setAccessibleText(displayName() + (authSession.isAdministrator() ? ", administrador" : ", usuário"));
+		};
+		sidebar.heightProperty().addListener((o,a,b) -> arrange.run());
+		UiPreferences.get().observe(sidebar, value -> arrange.run());
+		return sidebar;
 	}
 
 	private Button navButton(String text, String target) {
@@ -244,11 +264,20 @@ public class AppShell {
 		eyebrow.getStyleClass().add("header-eyebrow");
 		pageSubtitle.getStyleClass().add("page-subtitle");
 		pageSubtitle.setWrapText(true);
-		VBox heading = new VBox(6, eyebrow, pageTitle, pageSubtitle);
+		VBox heading = new VBox(4, pageTitle, pageSubtitle);
+		heading.setMinWidth(0);
+		HBox.setHgrow(heading, Priority.ALWAYS);
 		heading.setMaxWidth(650);
-		FlowPane header = new FlowPane(24, 16, heading, actionBox);
+		VBox tools = new VBox(10, appearanceHost, actionBox);
+		tools.setPrefWidth(460);
+		tools.setMinWidth(260);
+		tools.setMaxWidth(500);
+		tools.setAlignment(Pos.TOP_RIGHT);
+		Region gap = new Region();
+		HBox.setHgrow(gap, Priority.ALWAYS);
+		HBox header = new HBox(16, heading, gap, tools);
 		header.getStyleClass().add("top-header");
-		header.setAlignment(Pos.CENTER_LEFT);
+		header.setAlignment(Pos.TOP_LEFT);
 
 		loadingLabel.getStyleClass().add("dashboard-loading");
 		loadingLabel.setVisible(false);

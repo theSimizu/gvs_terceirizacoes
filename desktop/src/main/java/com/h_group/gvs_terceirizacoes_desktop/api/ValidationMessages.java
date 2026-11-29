@@ -7,8 +7,8 @@ import java.util.regex.Pattern;
 final class ValidationMessages {
 
 	private static final Map<String, String> FIELDS = Map.ofEntries(
-			Map.entry("legalName", "Razão social"), Map.entry("name", "Nome"),
-			Map.entry("cnpj", "CNPJ"), Map.entry("taxId", "CPF/CNPJ"),
+			Map.entry("legalName", "Nome / razão social"), Map.entry("name", "Nome"),
+			Map.entry("cnpj", "CPF/CNPJ"), Map.entry("taxId", "CPF/CNPJ"),
 			Map.entry("email", "E-mail"), Map.entry("phone", "Telefone"),
 			Map.entry("password", "Senha"), Map.entry("address", "Endereço"),
 			Map.entry("clientId", "Cliente"), Map.entry("providerId", "Prestador"),
@@ -53,6 +53,7 @@ final class ValidationMessages {
 			return "Informe um valor maior ou igual a " + minimum.group(1).replace('.', ',') + ".";
 		}
 		return switch (text) {
+			case "must be a CPF with 11 digits or a CNPJ with 14 digits" -> "Informe um CPF com 11 dígitos ou um CNPJ com 14 dígitos.";
 			case "must not be null", "must not be blank", "must not be empty" -> "Campo obrigatório.";
 			case "must be a well-formed email address" -> "Informe um e-mail válido.";
 			default -> text;

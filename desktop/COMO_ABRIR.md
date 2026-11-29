@@ -4,6 +4,8 @@ Com o servidor já ligado, abra a pasta `desktop` e dê dois cliques em **Inicia
 
 ## Controles da janela
 
+Para o novo cadastro CPF/CNPJ, cartões de clientes e telefone que abre o WhatsApp, veja [clientes e contatos](CLIENTES_E_CONTATOS.md).
+
 Para escolher tema claro/escuro, ajustar o tamanho da fonte e abrir alto contraste, paleta alternativa ou redução de animações, use os controles no topo da aplicação. Veja [aparência e acessibilidade visual](ACESSIBILIDADE.md).
 
 A barra superior do Windows contém os botões **Minimizar**, **Maximizar/Restaurar** e **Fechar**. A janela abre centralizada, com tamanho limitado à área útil da tela para manter esses controles visíveis. Também é possível redimensionar pelas bordas.
@@ -62,7 +64,9 @@ O parâmetro opcional `-JavaHome` informa a pasta do JDK. `-CheckOnly` confere J
 
 O desktop oferece temas claro e escuro, marca integrada ao fundo e telas de entrada/cadastro com altura ajustada ao conteúdo. Os formulários de cliente, prestador, contrato e ordem compartilham cabeçalho, organização em colunas e rolagem quando necessário. O PNG original da marca foi preservado.
 
-A suíte mais recente, em 18/11/2026, passou com **147 testes**, sem falhas, erros ou testes ignorados. Foram conferidos visualmente o login, o cadastro de conta e o modal de cliente em prévia isolada, sem gravação no banco. A entrada e o painel de acessibilidade também foram conferidos em tema escuro, alto contraste, paleta alternativa e fonte em 200%. A revisão visual completa dos formulários e combinações continua pendente, assim como o ensaio nas três máquinas. Veja o escopo dos testes em [acessibilidade visual](ACESSIBILIDADE.md).
+A suíte mais recente, em 29/11/2026, passou com **155 testes**, sem falhas, erros ou testes ignorados, incluindo CPF/CNPJ, cartões e links WhatsApp. Veja [clientes e contatos](CLIENTES_E_CONTATOS.md).
+
+Na revisão de 18/11/2026 passaram 147 testes. Foram conferidos visualmente o login, o cadastro de conta e o modal de cliente em prévia isolada, sem gravação no banco. A entrada e o painel de acessibilidade também foram conferidos em tema escuro, alto contraste, paleta alternativa e fonte em 200%. A revisão visual completa dos formulários e combinações continua pendente, assim como o ensaio nas três máquinas. Veja o escopo dos testes em [acessibilidade visual](ACESSIBILIDADE.md).
 
 Em 18/11/2026, a correção do caminho de abertura passou pelos 138 testes do desktop, sem falhas ou erros. O iniciador foi executado na pasta real do projeto, com JDK 25 e API local: a tela de acesso abriu com sessão de teste separada e encerrou normalmente. O login administrativo na instalação local também foi observado em uma sessão operada pela usuária. O ensaio físico em três máquinas continua pendente.
 

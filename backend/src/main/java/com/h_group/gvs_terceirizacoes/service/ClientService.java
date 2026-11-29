@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Mantém clientes e verifica conflitos do CNPJ informado.
+ * Mantém pessoas e empresas e verifica conflitos de CPF/CNPJ, com ou sem máscara.
  * Os métodos de escrita são transacionais; a exclusão física continua sujeita
  * às restrições dos relacionamentos persistidos.
  */
@@ -59,10 +59,10 @@ public class ClientService {
      */
     @Transactional
     public ClientResponse create(CreateClientRequest request) {
-        String cnpj = request.cnpj().trim();
+        String cnpj = request.cnpj().replaceAll("\\D", "");
 
-        if (clientRepository.existsByCnpj(cnpj)) {
-            throw new ApiException("CNPJ already registered", HttpStatus.CONFLICT);
+        if (clientRepository.existsByDocument(cnpj, null)) {
+            throw new ApiException((cnpj.length() == 11 ? "CPF" : "CNPJ") + " already registered", HttpStatus.CONFLICT);
         }
 
         Client client = new Client();
@@ -90,11 +90,10 @@ public class ClientService {
             client.setLegalName(request.legalName().trim());
         }
         if (request.cnpj() != null) {
-            String cnpj = request.cnpj().trim();
-            if (!cnpj.equals(client.getCnpj())
-                    && clientRepository.existsByCnpjAndIdNot(cnpj, id)) {
+            String cnpj = request.cnpj().replaceAll("\\D", "");
+            if (clientRepository.existsByDocument(cnpj, id)) {
                 throw new ApiException(
-                        "CNPJ already belongs to another client",
+                        (cnpj.length() == 11 ? "CPF" : "CNPJ") + " already belongs to another client",
                         HttpStatus.CONFLICT
                 );
             }

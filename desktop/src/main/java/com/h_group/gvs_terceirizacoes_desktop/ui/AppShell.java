@@ -22,6 +22,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Window;
+import javafx.scene.shape.SVGPath;
 
 /**
  * Monta navegação, cabeçalho e área de conteúdo da aplicação autenticada.
@@ -40,6 +41,7 @@ public class AppShell {
 	private final Map<String, Node> builtPages = new HashMap<>();
 	private final List<Button> navButtons = new ArrayList<>();
 	private final Label pageTitle = new Label();
+	private final Label pageSubtitle = new Label();
 	private final HBox actionBox = new HBox(12);
 	private final Label loadingLabel = new Label("Carregando dados...");
 	private final Label messageLabel = new Label();
@@ -90,6 +92,14 @@ public class AppShell {
 		}
 
 		pageTitle.setText(page.title());
+		pageSubtitle.setText(switch (target) {
+			case "clientes" -> "Pessoas, empresas e conexões que fazem seu negócio acontecer.";
+			case "prestadores" -> "Encontre profissionais e acompanhe a disponibilidade da equipe.";
+			case "contratos" -> "Organize os acordos e mantenha cada parceria por perto.";
+			case "ordens" -> "Do planejamento à conclusão, acompanhe cada serviço.";
+			case "historico" -> "Consulte os movimentos registrados na sua operação.";
+			default -> "Uma visão do seu dia, dos seus serviços e das próximas entregas.";
+		});
 		actionBox.getChildren().clear();
 		Node action = page.action();
 		if (action != null) {
@@ -172,6 +182,22 @@ public class AppShell {
 		button.setUserData(target);
 		button.setMaxWidth(Double.MAX_VALUE);
 		button.setWrapText(true);
+		SVGPath icon = new SVGPath();
+		icon.setContent(switch (target) {
+			case "clientes" -> "M7 10 A3 3 0 1 0 7 4 A3 3 0 1 0 7 10 M1 19 C1 12 13 12 13 19 M15 5 A3 3 0 0 1 15 11 M17 13 C20 14 21 16 21 19";
+			case "prestadores" -> "M3 7 H19 V19 H3 Z M7 7 V3 H15 V7 M3 12 H19 M9 11 V14 H13 V11";
+			case "contratos" -> "M5 2 H15 L19 6 V21 H5 Z M14 2 V7 H19 M8 11 H16 M8 15 H16 M8 18 H13";
+			case "ordens" -> "M4 3 H20 V21 H4 Z M8 8 L10 10 L14 6 M8 14 H16 M8 18 H16";
+			case "historico" -> "M3 10 A9 9 0 1 1 5 19 M3 3 V10 H10 M12 7 V13 L16 15";
+			default -> "M2 2 H9 V9 H2 Z M14 2 H21 V9 H14 Z M2 14 H9 V21 H2 Z M14 14 H21 V21 H14 Z";
+		});
+		icon.getStyleClass().add("nav-icon");
+		StackPane iconBox = new StackPane(icon);
+		iconBox.setMinSize(24, 24);
+		iconBox.setPrefSize(24, 24);
+		iconBox.setMaxSize(24, 24);
+		button.setGraphic(iconBox);
+		button.setGraphicTextGap(12);
 		button.setAlignment(Pos.CENTER_LEFT);
 		button.setOnAction(event -> navigate(target));
 		navButtons.add(button);
@@ -214,7 +240,13 @@ public class AppShell {
 
 		actionBox.setAlignment(Pos.CENTER_RIGHT);
 
-		FlowPane header = new FlowPane(16, 12, pageTitle, actionBox);
+		Label eyebrow = new Label("ESPAÇO DE TRABALHO");
+		eyebrow.getStyleClass().add("header-eyebrow");
+		pageSubtitle.getStyleClass().add("page-subtitle");
+		pageSubtitle.setWrapText(true);
+		VBox heading = new VBox(6, eyebrow, pageTitle, pageSubtitle);
+		heading.setMaxWidth(650);
+		FlowPane header = new FlowPane(24, 16, heading, actionBox);
 		header.getStyleClass().add("top-header");
 		header.setAlignment(Pos.CENTER_LEFT);
 

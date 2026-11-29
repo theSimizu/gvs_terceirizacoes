@@ -62,8 +62,9 @@ public class ClientService {
 			if (status == 409) {
 				String detail = apiException.getMessage() == null ? ""
 						: apiException.getMessage().toLowerCase(Locale.ROOT);
-				if (detail.contains("cnpj")) {
-					return new ApiException("Já existe um cliente com este CNPJ.", 409);
+				if (detail.contains("cnpj") || detail.contains("cpf") || detail.contains("document")) {
+					String type = detail.contains("cnpj") ? "CNPJ" : detail.contains("cpf") ? "CPF" : "CPF/CNPJ";
+					return new ApiException("Já existe um cliente com este " + type + ".", 409);
 				}
 				return new ApiException(
 						"Não é possível concluir: existem contratos vinculados a este cliente.", 409);

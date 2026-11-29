@@ -18,7 +18,8 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Cadastro de cliente PJ, com CNPJ único, contato e situação.
+ * Cadastro de pessoa física ou jurídica, com CPF/CNPJ único, contato e situação.
+ * O nome histórico cnpj é preservado para compatibilidade com a base e a API.
  * O modelo atual mantém apenas um e-mail, telefone e endereço por cliente.
  */
 @Entity

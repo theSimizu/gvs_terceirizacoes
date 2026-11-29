@@ -31,7 +31,7 @@ class ApiErrorDecoderTest {
 				  {"field":"email","message":"must be a well-formed email address"}
 				]}
 				""");
-		assertEquals("Verifique os campos informados:\nE-mail: Informe um e-mail válido.\nRazão social: Use pelo menos 3 caracteres.", error.getMessage());
+		assertEquals("Verifique os campos informados:\nE-mail: Informe um e-mail válido.\nNome / razão social: Use pelo menos 3 caracteres.", error.getMessage());
 		assertTrue(error.hasValidationDetails());
 	}
 

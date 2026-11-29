@@ -180,7 +180,7 @@ class RoleAuthorizationIntegrationTest {
         return users.save(account);
     }
     private String taxId() {
-        return UUID.randomUUID().toString().replace("-", "").substring(0, 14);
+        return "%014d".formatted(Math.floorMod(UUID.randomUUID().getMostSignificantBits(), 100_000_000_000_000L));
     }
     private Contract contract() {
         Client client = new Client();

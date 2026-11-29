@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
@@ -28,6 +29,11 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Hyperlink;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
@@ -36,6 +42,9 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.TilePane;
 
 public class ClientsPage implements Page {
 
@@ -64,6 +73,11 @@ public class ClientsPage implements Page {
 	private final Map<String, Button> headers = new HashMap<>();
 
 	private final TableView<ClientDTO> table = new TableView<>(pageItems);
+	private final TilePane cards = new TilePane(18, 18);
+	private final ScrollPane cardsScroll = new ScrollPane(cards);
+	private final Label activeCount = new Label("0");
+	private final Label peopleCount = new Label("0");
+	private final Label totalCount = new Label("0");
 
 	private final TextField searchField = new TextField();
 
@@ -108,7 +122,9 @@ public class ClientsPage implements Page {
 	@Override
 	public Node build() {
 		searchField.getStyleClass().add("search-field");
-		searchField.setPromptText("Buscar por razão social, CNPJ ou e-mail");
+		searchField.setPromptText("Buscar nome, CPF/CNPJ, e-mail ou telefone");
+		searchField.setMinWidth(200);
+		searchField.setPrefWidth(380);
 		searchField.textProperty().addListener((observable, oldValue, newValue) -> {
 			currentPage = 1;
 			refreshView();
@@ -119,7 +135,33 @@ public class ClientsPage implements Page {
 		Region spacer = new Region();
 		HBox.setHgrow(spacer, Priority.ALWAYS);
 
-		HBox toolbar = new HBox(12, searchField, spacer, countLabel);
+		ToggleButton cardView = new ToggleButton("Cartões");
+		ToggleButton tableView = new ToggleButton("Tabela");
+		ToggleGroup views = new ToggleGroup();
+		cardView.setToggleGroup(views);
+		tableView.setToggleGroup(views);
+		cardView.setSelected(true);
+		cardView.getStyleClass().add("view-switch");
+		tableView.getStyleClass().add("view-switch");
+		cardsScroll.visibleProperty().bind(cardView.selectedProperty());
+		cardsScroll.managedProperty().bind(cardView.selectedProperty());
+		table.visibleProperty().bind(tableView.selectedProperty());
+		table.managedProperty().bind(tableView.selectedProperty());
+		views.selectedToggleProperty().addListener((observable, previous, selected) -> {
+			if (selected == null) { views.selectToggle(previous); }
+		});
+		ComboBox<String> order = new ComboBox<>();
+		order.getItems().setAll("Nome A–Z", "Nome Z–A", "CPF / CNPJ", "Ativos primeiro");
+		order.setValue("Nome A–Z");
+		order.setAccessibleText("Ordenar clientes");
+		order.getStyleClass().add("form-input");
+		order.setOnAction(event -> {
+			sortField = switch (order.getValue()) { case "CPF / CNPJ" -> "cnpj"; case "Ativos primeiro" -> "status"; default -> "legalName"; };
+			ascending = !"Nome Z–A".equals(order.getValue());
+			currentPage = 1;
+			refreshView();
+		});
+		FlowPane toolbar = new FlowPane(12, 12, searchField, order, countLabel, cardView, tableView);
 		toolbar.getStyleClass().add("toolbar");
 		toolbar.setAlignment(Pos.CENTER_LEFT);
 
@@ -132,8 +174,31 @@ public class ClientsPage implements Page {
 		pagination.getStyleClass().add("pagination-bar");
 		pagination.setAlignment(Pos.CENTER_RIGHT);
 
+		cardsScroll.setFitToWidth(true);
+		cardsScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+		cardsScroll.getStyleClass().add("clients-scroll");
+		cardsScroll.setPrefViewportHeight(530);
+		cards.setPrefColumns(2);
+		cards.prefTileWidthProperty().bind(Bindings.createDoubleBinding(() -> {
+			double width = Math.max(280, cardsScroll.getViewportBounds().getWidth() - 6);
+			return width >= 760 ? (width - 18) / 2 : width;
+		}, cardsScroll.viewportBoundsProperty()));
+		StackPane presentation = new StackPane(cardsScroll, table);
+		VBox.setVgrow(presentation, Priority.ALWAYS);
+		FlowPane summary = new FlowPane(16, 12,
+				summary("CLIENTES", totalCount), summary("ATIVOS", activeCount), summary("PESSOAS FÍSICAS", peopleCount));
 		refreshView();
-		return new VBox(16, toolbar, table, pagination);
+		return new VBox(20, summary, toolbar, presentation, pagination);
+	}
+
+	private VBox summary(String title, Label value) {
+		Label caption = new Label(title);
+		caption.getStyleClass().add("summary-caption");
+		value.getStyleClass().add("summary-value");
+		VBox box = new VBox(6, caption, value);
+		box.getStyleClass().add("registry-summary");
+		box.setMinWidth(180);
+		return box;
 	}
 
 	@Override
@@ -163,13 +228,26 @@ public class ClientsPage implements Page {
 		table.setEditable(false);
 		table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
 
-		TableColumn<ClientDTO, String> legalName = sortedColumn("legalName", "Razão Social", ClientDTO::legalName);
+		TableColumn<ClientDTO, String> legalName = sortedColumn("legalName", "Nome / razão social", ClientDTO::legalName);
 		legalName.setPrefWidth(260);
-		TableColumn<ClientDTO, String> cnpj = sortedColumn("cnpj", "CNPJ", ClientDTO::cnpj);
+		TableColumn<ClientDTO, String> cnpj = sortedColumn("cnpj", "CPF / CNPJ", client -> InputMasks.formatCpfCnpj(digits(client.cnpj())));
 		cnpj.setPrefWidth(170);
 		TableColumn<ClientDTO, String> email = sortedColumn("email", "E-mail", ClientDTO::email);
 		email.setPrefWidth(220);
 		TableColumn<ClientDTO, String> phone = sortedColumn("phone", "Telefone", ClientDTO::phone);
+		phone.setCellFactory(ignored -> new TableCell<>() {
+			@Override protected void updateItem(String value, boolean empty) {
+				super.updateItem(value, empty);
+				setText(null);
+				if (empty || value == null) { setGraphic(null); return; }
+				Hyperlink link = new Hyperlink(value);
+				link.getStyleClass().add("whatsapp-link");
+				link.setDisable(WhatsAppLink.forPhone(value).isEmpty());
+				link.setAccessibleText("Abrir WhatsApp: " + value);
+				link.setOnAction(event -> openWhatsApp(value));
+				setGraphic(link);
+			}
+		});
 		phone.setPrefWidth(150);
 		TableColumn<ClientDTO, String> status = statusColumn();
 		status.setPrefWidth(110);
@@ -331,6 +409,19 @@ public class ClientsPage implements Page {
 		int from = (currentPage - 1) * PAGE_SIZE;
 		int to = Math.min(from + PAGE_SIZE, visibleClients.size());
 		pageItems.setAll(visibleClients.subList(from, to));
+		cards.getChildren().clear();
+		for (ClientDTO client : pageItems) {
+			cards.getChildren().add(ClientCard.create(client, shell.canManageRegistries(),
+					() -> openForm(client), () -> toggleStatus(client), () -> delete(client), this::openWhatsApp));
+		}
+		if (pageItems.isEmpty()) {
+			VBox empty = new VBox(8, new Label("Sua agenda de clientes começa aqui"), new Label("Cadastre uma pessoa ou empresa, ou ajuste a busca."));
+			empty.getStyleClass().add("clients-empty");
+			cards.getChildren().add(empty);
+		}
+		totalCount.setText(String.valueOf(allClients.size()));
+		activeCount.setText(String.valueOf(allClients.stream().filter(client -> isActive(client.status())).count()));
+		peopleCount.setText(String.valueOf(allClients.stream().filter(client -> digits(client.cnpj()).length() == 11).count()));
 
 		int total = visibleClients.size();
 		countLabel.setText(total + (total == 1 ? " registro" : " registros"));
@@ -382,7 +473,12 @@ public class ClientsPage implements Page {
 			return true;
 		}
 		String digits = query.replaceAll("\\D", "");
-		return !digits.isEmpty() && digits(client.cnpj()).contains(digits);
+		return !digits.isEmpty() && (digits(client.cnpj()).contains(digits) || digits(client.phone()).contains(digits));
+	}
+
+	private void openWhatsApp(String phone) {
+		try { WhatsAppLink.open(phone); }
+		catch (RuntimeException exception) { shell.showError(exception.getMessage()); }
 	}
 
 	private boolean contains(String value, String query) {
@@ -509,6 +605,7 @@ public class ClientsPage implements Page {
 		refreshButton.setDisable(busy);
 		newButton.setDisable(busy);
 		table.setDisable(busy);
+		cards.setDisable(busy);
 	}
 
 	private boolean isActive(String status) {

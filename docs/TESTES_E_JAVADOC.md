@@ -22,7 +22,9 @@ Em outro terminal, na pasta `desktop`:
 
 O desktop inclui testes de controles JavaFX e precisa de ambiente gráfico com bibliotecas nativas compatíveis. Não pressupõe execução em servidor sem interface gráfica.
 
-Em **18/11/2026**, a suíte desktop passou com **147 testes**, sem falhas, erros ou testes ignorados, incluindo preferências de aparência, persistência, tamanho da fonte, atalhos e amostras de contraste. O escopo está descrito em [acessibilidade visual](../desktop/ACESSIBILIDADE.md).
+Em **29/11/2026**, foram aprovados **39 testes backend e 155 desktop, total de 194**, sem falhas, erros ou testes ignorados. A revisão inclui CPF/CNPJ, normalização/duplicidade e preservação de registros legados, validações do formulário, cartões por perfil e formação segura dos links WhatsApp. Cliques de teste usam callbacks controlados; não abrem conversas reais.
+
+Em **18/11/2026**, a suíte desktop passou com **147 testes**, sem falhas, erros ou testes ignorados, incluindo preferências de aparência, persistência, tamanho da fonte, atalhos e amostras de contraste, que continuam na suíte atual. O escopo está descrito em [acessibilidade visual](../desktop/ACESSIBILIDADE.md).
 
 Na revisão de 02/11/2026, foram aprovados **33 testes no backend e 138 no desktop, total de 171**. Os 33 testes do backend foram executados novamente em 10/11/2026, junto do [ensaio local com MySQL real](../backend/README_SERVIDOR.md). Esses números registram execuções de datas e escopos diferentes; não representam uma nova execução conjunta dos dois módulos.
 

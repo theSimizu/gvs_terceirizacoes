@@ -55,7 +55,7 @@ classDiagram
 | Entidade | Características atuais |
 |---|---|
 | `User` | UUID, nome, e-mail único, senha BCrypt, perfil e timestamps |
-| `Client` | PJ, CNPJ único por texto armazenado, um e-mail/telefone/endereço e situação |
+| `Client` | Pessoa física/jurídica, CPF/CNPJ único com normalização, um e-mail/telefone/endereço e situação |
 | `Provider` | Documento, especialidade, contato e disponível/ocupado; sem subtipos |
 | `Contract` | Exatamente um cliente e um prestador, período, valor e situação |
 | `ServiceOrder` | Exatamente um contrato, descrição, data de execução, situação e timestamps |
@@ -151,12 +151,16 @@ Corpo vazio, HTML ou JSON ilegível recebe mensagem alternativa. Detalhes intern
 
 `DashboardService` obtém listas inteiras de clientes, prestadores, contratos e ordens, e calcula as contagens no desktop. A paginação visual das telas também acontece após carregar as listas; não é paginação da consulta SQL.
 
+Clientes têm cartões como apresentação inicial e uma tabela opcional. As duas visões compartilham busca, ordenação e paginação. O telefone abre um link de conversa do WhatsApp; não há envio de mensagens pelo sistema. O [guia de clientes e contatos](../desktop/CLIENTES_E_CONTATOS.md) descreve os formatos e limites.
+
+Para compatibilidade, a API e o banco mantêm o nome histórico `cnpj` também quando o documento é CPF. Novos valores são gravados somente com dígitos; a consulta de duplicidade compara também os documentos antigos com pontuação. Não há renomeação ou limpeza automática de registros existentes. O backend valida formato de CPF numérico com 11 dígitos ou CNPJ numérico com 14, com ou sem máscara, sem calcular os dígitos verificadores nesta etapa.
+
 `AuditLog` solicita um evento após a operação principal do desktop. Se essa solicitação falha, o fluxo principal continua. Chamadas diretas à API não produzem automaticamente os mesmos eventos. O histórico é auxiliar, sem garantia de completude, autoria ou imutabilidade.
 
 ## Limites e alinhamento de escopo
 
 O código ainda usa contratos, não o modelo completo de projetos, tipos, prestações, equipes, pagamentos e avaliações dos documentos revisados. Alterar o nome de uma entidade não reconcilia esses vínculos.
 
-Também permanecem pendentes: validação dos dígitos de CPF/CNPJ e normalização no servidor; política uniforme de inativação; validações de período no backend; regras de transição de estado; contato/endereço múltiplos; paginação de banco; controle de alterações concorrentes; comprovação de desempenho, backup/restauração e execução em três máquinas.
+Também permanecem pendentes: validação dos dígitos verificadores de CPF/CNPJ e normalização dos documentos de prestadores no servidor; política uniforme de inativação; validações de período no backend; regras de transição de estado; contato/endereço múltiplos; paginação de banco; controle de alterações concorrentes; comprovação de desempenho, backup/restauração e execução em três máquinas.
 
 A documentação descreve o comportamento implementado e serve de base para a evolução. A presença de um pacote, tela ou teste não comprova o atendimento integral aos requisitos do PI.

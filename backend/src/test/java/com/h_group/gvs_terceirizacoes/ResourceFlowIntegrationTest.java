@@ -194,6 +194,6 @@ class ResourceFlowIntegrationTest {
     }
 
     private String uniqueCnpj() {
-        return "CNPJ" + UUID.randomUUID().toString().replace("-", "").substring(0, 13);
+        return "%014d".formatted(Math.floorMod(UUID.randomUUID().getMostSignificantBits(), 100_000_000_000_000L));
     }
 }

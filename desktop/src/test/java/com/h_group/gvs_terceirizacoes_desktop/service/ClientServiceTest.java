@@ -51,6 +51,13 @@ class ClientServiceTest {
 	}
 
 	@Test
+	void translatesCpfConflictWithoutConfusingItWithLinkedContracts() {
+		when(clientClient.create(any())).thenThrow(new ApiException("CPF already registered", 409));
+		ApiException exception = assertThrows(ApiException.class, () -> clientService.create(createRequest()));
+		assertEquals("Já existe um cliente com este CPF.", exception.getMessage());
+	}
+
+	@Test
 	void translatesDeleteConflict() {
 		doThrow(new ApiException("Data integrity violation", 409))
 				.when(clientClient).delete(any());

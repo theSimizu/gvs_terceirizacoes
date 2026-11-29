@@ -71,11 +71,11 @@ public class ClientFormDialog {
 		this.submitLabel = submitLabel;
 
 		DialogPane pane = DialogDesign.configure(dialog, shell.window(), title,
-				"Dados da empresa e contatos para o atendimento.");
+				"Pessoas e empresas, com seus dados de contato em um só lugar.");
 
-		cnpjField.setTextFormatter(InputMasks.cnpj());
+		cnpjField.setTextFormatter(InputMasks.cpfCnpj());
 		phoneField.setTextFormatter(InputMasks.phone());
-		cnpjField.setPromptText("00.000.000/0000-00");
+		cnpjField.setPromptText("CPF ou CNPJ");
 		phoneField.setPromptText("(00) 00000-0000");
 		emailField.setPromptText("contato@empresa.com");
 
@@ -115,8 +115,8 @@ public class ClientFormDialog {
 		errorLabel.setManaged(false);
 
 		VBox content = new VBox(12,
-				field("Razão Social", legalNameField),
-				field("CNPJ", cnpjField),
+				field("Nome / razão social", legalNameField),
+				field("CPF / CNPJ", cnpjField),
 				field("E-mail", emailField),
 				field("Telefone", phoneField),
 				field("Status", statusBox),

@@ -38,6 +38,9 @@ class ClientControllerIntegrationTest {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private com.h_group.gvs_terceirizacoes.repository.ClientRepository clientRepository;
+
     @BeforeAll
     void authenticate() throws Exception {
         String email = "client-suite-" + UUID.randomUUID() + "@example.com";
@@ -170,6 +173,64 @@ class ClientControllerIntegrationTest {
                 .andExpect(jsonPath("$.error").value("Client not found"));
     }
 
+    @Test
+    void createsPersonWithMaskedCpfAndStoresDigits() throws Exception {
+        mockMvc.perform(post("/api/clientes").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content(clientBody("123.456.789-09", "Pessoa Exemplo")))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.cnpj").value("12345678909"));
+    }
+
+    @Test
+    void updatesCompanyToPersonAndAllowsEditingOwnDocument() throws Exception {
+        String id = createClient(uniqueCnpj(), "Pessoa Atualizada");
+        for (String document : new String[]{"98765432100", "987.654.321-00"}) {
+            mockMvc.perform(put("/api/clientes/{id}", id).header("Authorization", "Bearer " + token)
+                            .contentType(MediaType.APPLICATION_JSON).content("{\"cnpj\":\"" + document + "\"}"))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.cnpj").value("98765432100"));
+        }
+    }
+
+    @Test
+    void rejectsCpfDuplicatedWithAnotherMask() throws Exception {
+        createClient("321.654.987-00", "Primeira Pessoa");
+        mockMvc.perform(post("/api/clientes").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content(clientBody("32165498700", "Outra Pessoa")))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.error").value("CPF already registered"));
+    }
+
+    @Test
+    void rejectsInvalidDocumentShapes() throws Exception {
+        for (String document : new String[]{"123456789012", "1234567890123", "CNPJinvalid00000", "123-456-789-09"}) {
+            mockMvc.perform(post("/api/clientes").header("Authorization", "Bearer " + token)
+                            .contentType(MediaType.APPLICATION_JSON).content(clientBody(document, "Documento Incorreto")))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+
+    @Test
+    void protectsLegacyMaskedCnpjFromDuplicateAndPreservesOldRow() throws Exception {
+        var legacy = new com.h_group.gvs_terceirizacoes.entity.Client();
+        legacy.setLegalName("Empresa Anterior");
+        legacy.setCnpj("98.765.432/0001-11");
+        legacy.setEmail("legacy@example.com");
+        legacy.setPhone("11999998888");
+        legacy = clientRepository.save(legacy);
+        mockMvc.perform(post("/api/clientes").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content(clientBody("98765432000111", "Outra Empresa")))
+                .andExpect(status().isConflict());
+        mockMvc.perform(get("/api/clientes/{id}", legacy.getId()).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.cnpj").value("98.765.432/0001-11"));
+    }
+
+    @Test
+    void rejectsChangingDocumentToAnotherPersonsCpf() throws Exception {
+        createClient("45678912300", "Pessoa Existente");
+        String id = createClient(uniqueCnpj(), "Outro Cliente");
+        mockMvc.perform(put("/api/clientes/{id}", id).header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"cnpj\":\"456.789.123-00\"}"))
+                .andExpect(status().isConflict());
+    }
+
     private String createClient(String cnpj, String legalName) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/clientes")
                         .header("Authorization", "Bearer " + token)
@@ -197,6 +258,6 @@ class ClientControllerIntegrationTest {
     }
 
     private String uniqueCnpj() {
-        return "CNPJ" + UUID.randomUUID().toString().replace("-", "").substring(0, 13);
+        return "%014d".formatted(Math.floorMod(UUID.randomUUID().getMostSignificantBits(), 100_000_000_000_000L));
     }
 }

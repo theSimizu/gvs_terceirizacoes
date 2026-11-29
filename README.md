@@ -54,7 +54,6 @@
 - [Aparência e Acessibilidade Visual](#acessibilidade)
 - [Testes e Validação](#testes-e-validacao)
 - [Documentação](#documentacao)
-- [Estado da Implementação](#estado-da-implementacao)
 - [Equipe — Grupo H](#equipe)
 
 ---
@@ -366,57 +365,44 @@ Os relatórios automatizados são gerados em `target/surefire-reports/` de cada 
 
 ---
 
-<a id="estado-da-implementacao"></a>
-
-## 🧭 Estado da Implementação
-
-O domínio atual opera centrado em **contratos**. Recursos do escopo revisado — como projetos coordenados por administrador, catálogo de tipos de serviço, prestações, equipes, pagamentos e avaliações — ainda demandam alinhamento com a implementação (veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md)).
-
-### Pendências conhecidas
-
-- [ ] Revisão visual completa de todos os formulários, temas e escalas de fonte, além de testes com usuários e tecnologias assistivas.
-- [ ] Teste completo de cadastro e persistência pela interface real e ensaio físico com três computadores na rede local.
-- [ ] Procedimento formal de backup/restauração do MySQL e empacotamento do desktop como distribuidor independente.
-
----
-
 <a id="equipe"></a>
 
 ## 👥 Equipe — Grupo H
 
 Projeto Interdisciplinar do **3º semestre** do Curso Superior de Tecnologia em **Análise e Desenvolvimento de Sistemas (ADS)** — **FATEC Indaiatuba – Dr. Archimedes Lammoglia** (Centro Paula Souza, 2026).
 
+<div align="center">
 <table>
   <tr>
-    <td align="center">
+    <td align="center" width="150">
       <a href="https://github.com/danibianchi">
         <img src="https://github.com/danibianchi.png?size=100" width="90" alt="Daniela Vanessa Bianchi" /><br />
         <sub><b>Daniela Bianchi</b></sub>
       </a><br />
       <sub><code>@danibianchi</code></sub>
     </td>
-    <td align="center">
+    <td align="center" width="150">
       <a href="https://github.com/FilipePuerta">
         <img src="https://github.com/FilipePuerta.png?size=100" width="90" alt="Filipe Pinheiro Puerta" /><br />
         <sub><b>Filipe Puerta</b></sub>
       </a><br />
       <sub><code>@FilipePuerta</code></sub>
     </td>
-    <td align="center">
+    <td align="center" width="150">
       <a href="https://github.com/lbpb293">
         <img src="https://github.com/lbpb293.png?size=100" width="90" alt="Luis Bernardo Pessanha Batista" /><br />
         <sub><b>Luis Bernardo</b></sub>
       </a><br />
       <sub><code>@lbpb293</code></sub>
     </td>
-    <td align="center">
+    <td align="center" width="150">
       <a href="https://github.com/mcroceg">
         <img src="https://github.com/mcroceg.png?size=100" width="90" alt="Matheus Croce Garcia" /><br />
         <sub><b>Matheus Croce</b></sub>
       </a><br />
       <sub><code>@mcroceg</code></sub>
     </td>
-    <td align="center">
+    <td align="center" width="150">
       <a href="https://github.com/theSimizu">
         <img src="https://github.com/theSimizu.png?size=100" width="90" alt="Vitor Simizu" /><br />
         <sub><b>Vitor Simizu</b></sub>
@@ -425,6 +411,7 @@ Projeto Interdisciplinar do **3º semestre** do Curso Superior de Tecnologia em 
     </td>
   </tr>
 </table>
+</div>
 
 ---
 

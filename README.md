@@ -386,13 +386,45 @@ O domínio atual opera centrado em **contratos**. Recursos do escopo revisado �
 
 Projeto Interdisciplinar do **3º semestre** do Curso Superior de Tecnologia em **Análise e Desenvolvimento de Sistemas (ADS)** — **FATEC Indaiatuba – Dr. Archimedes Lammoglia** (Centro Paula Souza, 2026).
 
-| Integrante | Grupo |
-| :--- | :---: |
-| **Daniela Vanessa Bianchi** | Grupo H |
-| **Filipe Pinheiro Puerta** | Grupo H |
-| **Luis Bernardo Pessanha Batista** | Grupo H |
-| **Matheus Croce Garcia** | Grupo H |
-| **Vitor Simizu** | Grupo H |
+<table>
+  <tr>
+    <td align="center">
+      <a href="https://github.com/danibianchi">
+        <img src="https://github.com/danibianchi.png?size=100" width="90" alt="Daniela Vanessa Bianchi" /><br />
+        <sub><b>Daniela Bianchi</b></sub>
+      </a><br />
+      <sub><code>@danibianchi</code></sub>
+    </td>
+    <td align="center">
+      <a href="https://github.com/FilipePuerta">
+        <img src="https://github.com/FilipePuerta.png?size=100" width="90" alt="Filipe Pinheiro Puerta" /><br />
+        <sub><b>Filipe Puerta</b></sub>
+      </a><br />
+      <sub><code>@FilipePuerta</code></sub>
+    </td>
+    <td align="center">
+      <a href="https://github.com/lbpb293">
+        <img src="https://github.com/lbpb293.png?size=100" width="90" alt="Luis Bernardo Pessanha Batista" /><br />
+        <sub><b>Luis Bernardo</b></sub>
+      </a><br />
+      <sub><code>@lbpb293</code></sub>
+    </td>
+    <td align="center">
+      <a href="https://github.com/mcroceg">
+        <img src="https://github.com/mcroceg.png?size=100" width="90" alt="Matheus Croce Garcia" /><br />
+        <sub><b>Matheus Croce</b></sub>
+      </a><br />
+      <sub><code>@mcroceg</code></sub>
+    </td>
+    <td align="center">
+      <a href="https://github.com/theSimizu">
+        <img src="https://github.com/theSimizu.png?size=100" width="90" alt="Vitor Simizu" /><br />
+        <sub><b>Vitor Simizu</b></sub>
+      </a><br />
+      <sub><code>@theSimizu</code></sub>
+    </td>
+  </tr>
+</table>
 
 ---
 

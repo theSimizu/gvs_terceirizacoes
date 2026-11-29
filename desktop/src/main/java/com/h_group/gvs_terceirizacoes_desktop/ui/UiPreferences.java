@@ -74,6 +74,10 @@ final class UiPreferences {
 		if (roots.put(root, Boolean.TRUE) == null) {
 			root.getProperties().put(BASE_STYLE, root.getStyle());
 			root.getStyleClass().add("ui-preferences");
+			root.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, event -> {
+				if (!root.getStyleClass().contains("keyboard-navigation")) root.getStyleClass().add("keyboard-navigation");
+			});
+			root.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_PRESSED, event -> root.getStyleClass().remove("keyboard-navigation"));
 			root.getStylesheets().add(UiPreferences.class.getResource("/css/preferences.css").toExternalForm());
 			root.sceneProperty().addListener((observable, previous, scene) -> {
 				if (scene != null) AppearanceControls.fontShortcuts(scene, this);

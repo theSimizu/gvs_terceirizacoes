@@ -148,11 +148,13 @@ public class ServiceOrdersPage implements Page {
 		Label placeholder = new Label("Nenhum registro encontrado.");
 		placeholder.getStyleClass().add("table-placeholder");
 		table.setPlaceholder(placeholder);
-		VBox.setVgrow(table, Priority.ALWAYS);
+		table.setPrefHeight(420);
+		table.setMinHeight(160);
+		table.setMaxHeight(420);
 
 		HBox pagination = new HBox(12, previousButton, pageLabel, nextButton);
 		pagination.getStyleClass().add("pagination-bar");
-		pagination.setAlignment(Pos.CENTER_RIGHT);
+		pagination.setAlignment(Pos.CENTER_LEFT);
 
 		refreshView();
 		return new VBox(16, toolbar, table, pagination);
@@ -206,7 +208,7 @@ public class ServiceOrdersPage implements Page {
 	private void configureTable() {
 		table.getStyleClass().add("data-table");
 		table.setEditable(false);
-		table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+		table.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
 
 		TableColumn<ServiceOrderDTO, String> number = sortedColumn("number", "Nº", this::orderNumber);
 		number.setPrefWidth(90);
@@ -221,7 +223,11 @@ public class ServiceOrdersPage implements Page {
 		TableColumn<ServiceOrderDTO, String> status = statusColumn();
 		status.setPrefWidth(120);
 		TableColumn<ServiceOrderDTO, Void> actionsColumn = actionsColumn();
-		actionsColumn.setPrefWidth(285);
+		actionsColumn.setPrefWidth(410);
+		UiPreferences.get().observe(table, settings -> {
+			double width = 410.0 * settings.fontPercent() / 100;
+			actionsColumn.setMinWidth(width); actionsColumn.setPrefWidth(width);
+		});
 
 		table.getColumns().setAll(number, client, provider, description, executionDate, status, actionsColumn);
 	}
@@ -363,7 +369,8 @@ public class ServiceOrdersPage implements Page {
 
 	private Button linkButton(String text, String styleClass, EventHandler<ActionEvent> handler) {
 		Button button = new Button(text);
-		button.getStyleClass().add(styleClass);
+		button.setMinWidth(Region.USE_PREF_SIZE);
+		button.getStyleClass().addAll(styleClass, "action-button");
 		button.setOnAction(handler);
 		return button;
 	}
@@ -655,7 +662,7 @@ public class ServiceOrdersPage implements Page {
 		alert.getDialogPane().setPrefWidth(460);
 		styleDialog(alert);
 		alert.getButtonTypes().setAll(new ButtonType("Fechar", ButtonBar.ButtonData.OK_DONE));
-		alert.showAndWait();
+		DialogDesignAction.show(alert);
 	}
 
 	private VBox contractSummary(ContractDTO contract) {
@@ -704,7 +711,7 @@ public class ServiceOrdersPage implements Page {
 		ButtonType cancel = new ButtonType("Cancelar", ButtonBar.ButtonData.CANCEL_CLOSE);
 		alert.getButtonTypes().setAll(confirm, cancel);
 
-		Optional<ButtonType> choice = alert.showAndWait();
+		Optional<ButtonType> choice = DialogDesignAction.show(alert);
 		return choice.isPresent() && choice.get() == confirm;
 	}
 
@@ -715,7 +722,7 @@ public class ServiceOrdersPage implements Page {
 		alert.setContentText("Acesse a seção Contratos para cadastrá-lo.");
 		styleDialog(alert);
 		alert.getButtonTypes().setAll(new ButtonType("OK", ButtonBar.ButtonData.OK_DONE));
-		alert.showAndWait();
+		DialogDesignAction.show(alert);
 	}
 
 	private void styleDialog(Dialog<?> dialog) {

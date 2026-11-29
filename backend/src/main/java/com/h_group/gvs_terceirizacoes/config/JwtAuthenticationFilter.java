@@ -34,6 +34,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             "/api/contratos",
             "/api/ordens-servico",
             "/api/historico",
+            "/api/usuarios",
             "/api/auth/me"
     );
 

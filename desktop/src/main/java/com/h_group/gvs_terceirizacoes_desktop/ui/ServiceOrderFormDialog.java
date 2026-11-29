@@ -210,7 +210,7 @@ public class ServiceOrderFormDialog {
 				? contract.provider().name() : "Prestador não informado";
 		String value = contract.agreedValue() == null ? "valor não informado"
 				: InputMasks.formatCurrency(contract.agreedValue());
-		String label = client + " — " + provider + " — " + value;
+		String label = contract.displayNumber() + " — " + client + " — " + provider + " — " + value;
 		if ("closed".equalsIgnoreCase(contract.status())) {
 			label = label + " (encerrado)";
 		}
@@ -261,6 +261,7 @@ public class ServiceOrderFormDialog {
 	}
 
 	private void showError(String text) {
+		DialogDesign.validation(dialog.getDialogPane().getScene().getWindow(), text);
 		errorLabel.setText(text);
 		errorLabel.setVisible(true);
 		errorLabel.setManaged(true);

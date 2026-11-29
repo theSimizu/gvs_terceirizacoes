@@ -31,6 +31,10 @@ final class AppearanceControls {
 	}
 
 	static Parent wrap(Parent content, Window owner, UiPreferences preferences) {
+		return frame(content, controls(owner, preferences), preferences);
+	}
+
+	static Parent controls(Window owner, UiPreferences preferences) {
 		ComboBox<UiSettings.Theme> theme = new ComboBox<>();
 		theme.setId("appearance-theme");
 		theme.getItems().setAll(UiSettings.Theme.values());
@@ -61,17 +65,26 @@ final class AppearanceControls {
 		notice.visibleProperty().bind(notice.textProperty().isNotEmpty());
 		notice.managedProperty().bind(notice.visibleProperty());
 		VBox controls = new VBox(bar, notice);
-		BorderPane frame = new BorderPane(content);
-		frame.setTop(controls);
-		frame.getStyleClass().add("application-frame");
-		preferences.attach(frame);
-		preferences.observe(frame, value -> {
+
+		preferences.observe(controls, value -> {
 			if (theme.getValue() != value.theme()) theme.setValue(value.theme());
 			percent.setText(value.fontPercent() + "%");
 			percent.setAccessibleText("Tamanho da fonte: " + value.fontPercent() + " por cento");
 			smaller.setDisable(value.fontPercent() <= 80);
 			larger.setDisable(value.fontPercent() >= 200);
 		});
+		return controls;
+	}
+
+	private static Parent frame(Parent content, Parent controls, UiPreferences preferences) {
+		BorderPane frame = new BorderPane(content);
+		if (content instanceof BorderPane shell && content.getStyleClass().contains("dashboard-root")) {
+			((VBox) shell.getProperties().get("appearance-host")).getChildren().add(controls);
+		} else {
+			frame.setTop(controls);
+		}
+		frame.getStyleClass().add("application-frame");
+		preferences.attach(frame);
 		return frame;
 	}
 
@@ -120,7 +133,7 @@ final class AppearanceControls {
 		contrast.setWrapText(true);
 		colors.setWrapText(true);
 		motion.setWrapText(true);
-		Label explanation = new Label("A paleta alternativa usa azul, laranja e roxo. Os status continuam identificados por texto.\n\nUse Tab para navegar e Enter ou Espaço para acionar os controles. Ctrl + e Ctrl − ajustam a fonte; Ctrl 0 volta a 100%.");
+		Label explanation = new Label("Paleta: azul, laranja e roxo; status também por texto.\nTab: navegar · Enter: acionar\nCtrl +/−: fonte · Ctrl 0: 100%");
 		explanation.setWrapText(true);
 		explanation.getStyleClass().add("dialog-subtitle");
 		Button reset = button("Restaurar padrão", "Restaurar tema claro, fonte em 100% e opções padrão", "accessibility-reset");
@@ -130,12 +143,17 @@ final class AppearanceControls {
 				.then("As preferências valem neste computador.").otherwise(preferences.noticeProperty()));
 		saved.setWrapText(true);
 		saved.getStyleClass().add("dialog-subtitle");
-		VBox content = new VBox(18, contrast, colors, motion, explanation, reset, saved);
-		ScrollPane scroll = new ScrollPane(content);
-		scroll.setFitToWidth(true);
-		scroll.setMinHeight(0);
-		scroll.getStyleClass().add("dialog-scroll");
-		pane.setContent(scroll);
+		VBox options = new VBox(14, contrast, colors, motion, reset);
+		VBox help = new VBox(14, explanation, saved);
+		javafx.scene.layout.GridPane content = new javafx.scene.layout.GridPane();
+		content.setHgap(24);
+		for (int i=0;i<2;i++) {
+			javafx.scene.layout.ColumnConstraints column = new javafx.scene.layout.ColumnConstraints();
+			column.setPercentWidth(50);
+			content.getColumnConstraints().add(column);
+		}
+		content.add(options,0,0); content.add(help,1,0);
+		pane.setContent(content);
 		contrast.setOnAction(event -> preferences.update(value -> value.withContrast(contrast.isSelected())));
 		colors.setOnAction(event -> preferences.update(value -> value.withColors(colors.isSelected())));
 		motion.setOnAction(event -> preferences.update(value -> value.withMotion(motion.isSelected())));
@@ -144,6 +162,7 @@ final class AppearanceControls {
 			colors.setSelected(value.colorSafe());
 			motion.setSelected(value.reducedMotion());
 		});
+		dialog.setOnShown(event -> ((javafx.stage.Stage) dialog.getDialogPane().getScene().getWindow()).sizeToScene());
 		pane.getButtonTypes().setAll(new ButtonType("Concluir", ButtonBar.ButtonData.CANCEL_CLOSE));
 		dialog.showAndWait();
 	}

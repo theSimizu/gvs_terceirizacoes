@@ -60,6 +60,10 @@ public class HistoryPage implements Page {
 	private final AppShell shell;
 
 	private final HistoryService historyService;
+	private final com.h_group.gvs_terceirizacoes_desktop.service.ContractService contractService;
+	private final Map<String,String> contractNumbers = new HashMap<>();
+	private final javafx.scene.control.DatePicker fromDate = new javafx.scene.control.DatePicker();
+	private final javafx.scene.control.DatePicker toDate = new javafx.scene.control.DatePicker();
 
 	private final List<HistoryDTO> allEntries = new ArrayList<>();
 
@@ -97,7 +101,8 @@ public class HistoryPage implements Page {
 
 	private int pageCount = 1;
 
-	public HistoryPage(AppShell shell, HistoryService historyService) {
+	public HistoryPage(AppShell shell, HistoryService historyService, com.h_group.gvs_terceirizacoes_desktop.service.ContractService contractService) {
+		this.contractService = contractService;
 		this.shell = shell;
 		this.historyService = historyService;
 		configureActions();
@@ -132,14 +137,26 @@ public class HistoryPage implements Page {
 		Label placeholder = new Label("Nenhum registro encontrado.");
 		placeholder.getStyleClass().add("table-placeholder");
 		table.setPlaceholder(placeholder);
-		VBox.setVgrow(table, Priority.ALWAYS);
+		table.setPrefHeight(420);
+		table.setMinHeight(160);
+		table.setMaxHeight(420);
 
 		HBox pagination = new HBox(12, previousButton, pageLabel, nextButton);
 		pagination.getStyleClass().add("pagination-bar");
-		pagination.setAlignment(Pos.CENTER_RIGHT);
+		pagination.setAlignment(Pos.CENTER_LEFT);
 
+		fromDate.setPromptText("De (dia/mês/ano)");
+		toDate.setPromptText("Até (dia/mês/ano)");
+		fromDate.setAccessibleText("Data inicial da auditoria");
+		toDate.setAccessibleText("Data final da auditoria");
+		DateControls.configure(fromDate); DateControls.configure(toDate);
+		fromDate.valueProperty().addListener((o,a,b) -> { currentPage=1; refreshView(); });
+		toDate.valueProperty().addListener((o,a,b) -> { currentPage=1; refreshView(); });
+		Button clear=new Button("Limpar período"); clear.getStyleClass().add("btn-secondary");
+		clear.setOnAction(e -> { fromDate.setValue(null); toDate.setValue(null); });
+		javafx.scene.layout.FlowPane period=new javafx.scene.layout.FlowPane(12,8,new Label("Período"),fromDate,toDate,clear);
 		refreshView();
-		return new VBox(16, toolbar, table, pagination);
+		return new VBox(16, toolbar, period, table, pagination);
 	}
 
 	@Override
@@ -200,7 +217,7 @@ public class HistoryPage implements Page {
 	private void configureTable() {
 		table.getStyleClass().add("data-table");
 		table.setEditable(false);
-		table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+		table.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
 
 		TableColumn<HistoryDTO, Instant> date = dateColumn();
 		date.setPrefWidth(150);
@@ -281,7 +298,7 @@ public class HistoryPage implements Page {
 
 	private TableColumn<HistoryDTO, String> documentColumn() {
 		TableColumn<HistoryDTO, String> column = sortedColumn("document", "Documento",
-				entry -> HistoryFormats.documentLabel(entry.documentId()));
+				entry -> documentLabel(entry));
 		column.setCellFactory(ignored -> new TableCell<>() {
 			@Override
 			protected void updateItem(String document, boolean empty) {
@@ -357,7 +374,8 @@ public class HistoryPage implements Page {
 
 	private Button linkButton(String text, String styleClass, EventHandler<ActionEvent> handler) {
 		Button button = new Button(text);
-		button.getStyleClass().add(styleClass);
+		button.setMinWidth(Region.USE_PREF_SIZE);
+		button.getStyleClass().addAll(styleClass, "action-button");
 		button.setOnAction(handler);
 		return button;
 	}
@@ -388,7 +406,13 @@ public class HistoryPage implements Page {
 		setBusy(true);
 		shell.setLoading(true);
 
-		FxAsync.run(historyService::findAll, entries -> {
+		FxAsync.run(() -> {
+			var numbers = new HashMap<String,String>();
+			for (var contract : contractService.findAll()) numbers.put(contract.id().toString(), contract.displayNumber());
+			return new AuditData(historyService.findAll(), numbers);
+		}, data -> {
+			var entries=data.entries();
+			contractNumbers.clear(); contractNumbers.putAll(data.numbers());
 			allEntries.clear();
 			allEntries.addAll(entries);
 			currentPage = 1;
@@ -408,10 +432,15 @@ public class HistoryPage implements Page {
 		String action = actionFilter.getValue();
 		String entity = entityFilter.getValue();
 
+		if (fromDate.getValue()!=null && toDate.getValue()!=null && fromDate.getValue().isAfter(toDate.getValue())) {
+			shell.showError("A data inicial deve ser anterior ou igual à data final.");
+			visibleEntries.clear(); renderPage(); return;
+		}
+		shell.clearError();
 		visibleEntries.clear();
 		for (HistoryDTO entry : allEntries) {
 			if (matches(entry, query) && matchesFilter(entry.action(), action)
-					&& matchesFilter(entry.entity(), entity)) {
+					&& matchesFilter(entry.entity(), entity) && HistoryPeriod.includes(entry.date(), fromDate.getValue(), toDate.getValue())) {
 				visibleEntries.add(entry);
 			}
 		}
@@ -464,7 +493,7 @@ public class HistoryPage implements Page {
 					(HistoryDTO entry) -> HistoryFormats.entityLabel(entry.entity()),
 					String.CASE_INSENSITIVE_ORDER);
 			case "document" -> Comparator.comparing(
-					(HistoryDTO entry) -> HistoryFormats.documentLabel(entry.documentId()),
+					(HistoryDTO entry) -> documentLabel(entry),
 					String.CASE_INSENSITIVE_ORDER);
 			case "details" -> Comparator.comparing(
 					(HistoryDTO entry) -> HistoryFormats.summary(entry.details()),
@@ -483,7 +512,7 @@ public class HistoryPage implements Page {
 		}
 		return contains(HistoryFormats.actionLabel(entry.action()), query)
 				|| contains(HistoryFormats.entityLabel(entry.entity()), query)
-				|| contains(entry.documentId(), query)
+				|| contains(documentLabel(entry), query) || contains(entry.documentId(), query)
 				|| contains(HistoryFormats.summary(entry.details()), query);
 	}
 
@@ -492,6 +521,17 @@ public class HistoryPage implements Page {
 			return true;
 		}
 		return filter.equalsIgnoreCase(value);
+	}
+
+	private record AuditData(List<HistoryDTO> entries, Map<String,String> numbers) {}
+
+	private String documentLabel(HistoryDTO entry) {
+		if ("Contract".equals(entry.entity())) {
+			Object number=entry.details()==null?null:entry.details().get("contractNumber");
+			if (number!=null) return number.toString();
+			if (contractNumbers.containsKey(entry.documentId())) return contractNumbers.get(entry.documentId());
+		}
+		return HistoryFormats.documentLabel(entry.documentId());
 	}
 
 	private boolean contains(String value, String query) {
@@ -508,7 +548,7 @@ public class HistoryPage implements Page {
 
 	private void showDetails(HistoryDTO entry) {
 		Label document = new Label("Documento: "
-				+ (entry.documentId() == null || entry.documentId().isBlank() ? "—" : entry.documentId()));
+				+ documentLabel(entry));
 		Label date = new Label("Data: "
 				+ (entry.date() == null ? "—" : TIMESTAMP_FORMAT.format(entry.date())));
 
@@ -532,7 +572,7 @@ public class HistoryPage implements Page {
 		alert.getDialogPane().setPrefWidth(480);
 		styleDialog(alert);
 		alert.getButtonTypes().setAll(new ButtonType("Fechar", ButtonBar.ButtonData.OK_DONE));
-		alert.showAndWait();
+		DialogDesignAction.show(alert);
 	}
 
 	private void styleDialog(Dialog<?> dialog) {

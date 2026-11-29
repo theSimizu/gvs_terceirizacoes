@@ -32,7 +32,7 @@
     -fx-text-base-color: -gvs-text;
     -fx-text-background-color: -gvs-text;
     -fx-accent: -gvs-accent;
-    -fx-focus-color: -gvs-focus;
+    -fx-focus-color: transparent;
     -fx-faint-focus-color: transparent;
 }
 .ui-preferences.theme-dark {
@@ -156,7 +156,7 @@
 .check-box { -fx-text-fill: -gvs-text; }
 .check-box .box { -fx-background-color: -gvs-field; -fx-border-color: -gvs-border; -fx-border-radius: 4px; }
 .check-box:selected .mark { -fx-background-color: -gvs-accent; }
-.button:focused, .combo-box:focused, .hyperlink:focused, .check-box:focused, .text-input:focused {
+.keyboard-navigation .button:focused, .keyboard-navigation .combo-box:focused, .keyboard-navigation .hyperlink:focused, .keyboard-navigation .check-box:focused, .keyboard-navigation .text-input:focused {
     -fx-border-color: -gvs-focus;
     -fx-border-width: 2px;
     -fx-border-insets: -2px;
@@ -171,3 +171,14 @@
 .theme-dark .auth-root, .contrast-high .auth-root { -fx-background-color: -gvs-bg; }
 .theme-dark .auth-brand, .contrast-high .auth-brand { -fx-background-color: -gvs-soft; }
 .theme-dark .main-content, .contrast-high .main-content { -fx-background-color: transparent; }
+
+.appearance-bar { -fx-background-color: transparent; -fx-padding: 0; -fx-border-width: 0; }
+.combo-box-popup .list-view { -fx-background-color: -gvs-surface; -fx-border-color: -gvs-border; -fx-padding: 5px; }
+.combo-box-popup .list-cell { -fx-background-color: -gvs-surface; -fx-text-fill: -gvs-text; -fx-padding: 10px 14px; }
+.combo-box-popup .list-cell:filled:hover, .combo-box-popup .list-cell:filled:selected { -fx-background-color: -gvs-selected; }
+.ui-preferences.color-safe { -gvs-accent: #634b86; -gvs-accent-hover: #483363; -gvs-selected: #ece4f5; }
+.ui-preferences.theme-dark.color-safe { -gvs-accent: #d4b9f5; -gvs-accent-hover: #e6d6fc; -gvs-selected: #382d4b; }
+.ui-preferences.contrast-high { -gvs-accent: #004765; -gvs-accent-hover: #00334a; }
+.ui-preferences.theme-dark.contrast-high { -gvs-accent: #9edfff; -gvs-accent-hover: #d4f2ff; }
+.ui-preferences.keyboard-navigation { -fx-focus-color: -gvs-focus; }
+.keyboard-navigation .stat-card:focused { -fx-border-color: -gvs-focus; -fx-border-width: 2px; }

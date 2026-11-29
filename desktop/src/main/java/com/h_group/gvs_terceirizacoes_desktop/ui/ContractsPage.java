@@ -139,11 +139,13 @@ public class ContractsPage implements Page {
 		Label placeholder = new Label("Nenhum registro encontrado.");
 		placeholder.getStyleClass().add("table-placeholder");
 		table.setPlaceholder(placeholder);
-		VBox.setVgrow(table, Priority.ALWAYS);
+		table.setPrefHeight(420);
+		table.setMinHeight(160);
+		table.setMaxHeight(420);
 
 		HBox pagination = new HBox(12, previousButton, pageLabel, nextButton);
 		pagination.getStyleClass().add("pagination-bar");
-		pagination.setAlignment(Pos.CENTER_RIGHT);
+		pagination.setAlignment(Pos.CENTER_LEFT);
 
 		refreshView();
 		return new VBox(16, toolbar, table, pagination);
@@ -174,7 +176,7 @@ public class ContractsPage implements Page {
 	private void configureTable() {
 		table.getStyleClass().add("data-table");
 		table.setEditable(false);
-		table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+		table.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
 
 		TableColumn<ContractDTO, String> client = sortedColumn("client", "Cliente",
 				contract -> clientName(contract));
@@ -193,9 +195,15 @@ public class ContractsPage implements Page {
 		TableColumn<ContractDTO, String> status = statusColumn();
 		status.setPrefWidth(120);
 		TableColumn<ContractDTO, Void> actionsColumn = actionsColumn();
-		actionsColumn.setPrefWidth(220);
+		actionsColumn.setPrefWidth(310);
+		UiPreferences.get().observe(table, settings -> {
+			double width = 310.0 * settings.fontPercent() / 100;
+			actionsColumn.setMinWidth(width); actionsColumn.setPrefWidth(width);
+		});
 
-		table.getColumns().setAll(client, provider, startDate, endDate, agreedValue, status, actionsColumn);
+		TableColumn<ContractDTO,String> number = sortedColumn("number", "Número", ContractDTO::displayNumber);
+		number.setPrefWidth(140);
+		table.getColumns().setAll(number, client, provider, startDate, endDate, agreedValue, status, actionsColumn);
 	}
 
 	private void configurePagination() {
@@ -319,7 +327,8 @@ public class ContractsPage implements Page {
 
 	private Button linkButton(String text, String styleClass, EventHandler<ActionEvent> handler) {
 		Button button = new Button(text);
-		button.getStyleClass().add(styleClass);
+		button.setMinWidth(Region.USE_PREF_SIZE);
+		button.getStyleClass().addAll(styleClass, "action-button");
 		button.setOnAction(handler);
 		return button;
 	}
@@ -414,6 +423,7 @@ public class ContractsPage implements Page {
 
 	private Comparator<ContractDTO> comparator() {
 		Comparator<ContractDTO> comparator = switch (sortField) {
+			case "number" -> Comparator.comparing(ContractDTO::displayNumber);
 			case "client" -> Comparator.comparing((ContractDTO contract) -> clientName(contract),
 					String.CASE_INSENSITIVE_ORDER);
 			case "provider" -> Comparator.comparing((ContractDTO contract) -> providerName(contract),
@@ -437,7 +447,7 @@ public class ContractsPage implements Page {
 		if (query.isEmpty()) {
 			return true;
 		}
-		return contains(clientName(contract), query) || contains(providerName(contract), query);
+		return contains(contract.displayNumber(), query) || contains(clientName(contract), query) || contains(providerName(contract), query);
 	}
 
 	private boolean contains(String value, String query) {
@@ -479,14 +489,14 @@ public class ContractsPage implements Page {
 			if (creating) {
 				saver = form -> {
 					ContractDTO saved = contractService.create(form.toCreateRequest());
-					auditLog.record(AuditLog.CREATE, AuditLog.CONTRACT, idOf(saved), form.toDetails());
+					auditLog.record(AuditLog.CREATE, AuditLog.CONTRACT, idOf(saved), contractDetails(saved, form.toDetails()));
 					return saved;
 				};
 			}
 			else {
 				saver = form -> {
 					ContractDTO saved = contractService.update(existing.id(), form.toUpdateRequest());
-					auditLog.record(AuditLog.UPDATE, AuditLog.CONTRACT, idOf(saved), form.toDetails());
+					auditLog.record(AuditLog.UPDATE, AuditLog.CONTRACT, idOf(saved), contractDetails(saved, form.toDetails()));
 					return saved;
 				};
 			}
@@ -522,7 +532,7 @@ public class ContractsPage implements Page {
 		FxAsync.run(() -> {
 			ContractDTO updated = contractService.toggleStatus(contract.id(), contract.status());
 			auditLog.record(AuditLog.STATUS_CHANGE, AuditLog.CONTRACT, idOf(contract),
-					Map.of("status", updated.status()));
+					contractDetails(updated, Map.of("status", updated.status())));
 			return updated;
 		}, updated -> {
 			setBusy(false);
@@ -545,7 +555,7 @@ public class ContractsPage implements Page {
 		shell.setLoading(true);
 		FxAsync.run(() -> {
 			contractService.delete(contract.id());
-			auditLog.record(AuditLog.DELETE, AuditLog.CONTRACT, idOf(contract), Map.of());
+			auditLog.record(AuditLog.DELETE, AuditLog.CONTRACT, idOf(contract), contractDetails(contract, Map.of()));
 			return Boolean.TRUE;
 		}, done -> {
 			setBusy(false);
@@ -555,6 +565,12 @@ public class ContractsPage implements Page {
 			shell.setLoading(false);
 			handleFailure(failure, "Não foi possível excluir o contrato.");
 		});
+	}
+
+	private Map<String,Object> contractDetails(ContractDTO contract, Map<String,Object> original) {
+		Map<String,Object> details = new java.util.LinkedHashMap<>(original);
+		details.put("contractNumber", contract.displayNumber());
+		return details;
 	}
 
 	private boolean confirm(String title, String header, String content, String confirmText) {
@@ -568,7 +584,7 @@ public class ContractsPage implements Page {
 		ButtonType cancel = new ButtonType("Cancelar", ButtonBar.ButtonData.CANCEL_CLOSE);
 		alert.getButtonTypes().setAll(confirm, cancel);
 
-		Optional<ButtonType> choice = alert.showAndWait();
+		Optional<ButtonType> choice = DialogDesignAction.show(alert);
 		return choice.isPresent() && choice.get() == confirm;
 	}
 
@@ -579,7 +595,7 @@ public class ContractsPage implements Page {
 		alert.setContentText("Acesse as seções Clientes e Prestadores para cadastrá-los.");
 		styleDialog(alert);
 		alert.getButtonTypes().setAll(new ButtonType("OK", ButtonBar.ButtonData.OK_DONE));
-		alert.showAndWait();
+		DialogDesignAction.show(alert);
 	}
 
 	private void styleDialog(Dialog<?> dialog) {

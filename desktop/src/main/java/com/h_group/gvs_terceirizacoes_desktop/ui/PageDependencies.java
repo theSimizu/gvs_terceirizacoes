@@ -29,6 +29,7 @@ public record PageDependencies(
 		ServiceOrderService serviceOrderService,
 		ServiceOrderValidator serviceOrderValidator,
 		HistoryService historyService,
-		AuditLog auditLog
+		AuditLog auditLog,
+		com.h_group.gvs_terceirizacoes_desktop.service.UserService userService
 ) {
 }

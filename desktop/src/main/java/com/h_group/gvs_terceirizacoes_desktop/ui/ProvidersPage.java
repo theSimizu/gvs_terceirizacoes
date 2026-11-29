@@ -122,11 +122,13 @@ public class ProvidersPage implements Page {
 		Label placeholder = new Label("Nenhum registro encontrado.");
 		placeholder.getStyleClass().add("table-placeholder");
 		table.setPlaceholder(placeholder);
-		VBox.setVgrow(table, Priority.ALWAYS);
+		table.setPrefHeight(420);
+		table.setMinHeight(160);
+		table.setMaxHeight(420);
 
 		HBox pagination = new HBox(12, previousButton, pageLabel, nextButton);
 		pagination.getStyleClass().add("pagination-bar");
-		pagination.setAlignment(Pos.CENTER_RIGHT);
+		pagination.setAlignment(Pos.CENTER_LEFT);
 
 		refreshView();
 		return new VBox(16, toolbar, table, pagination);
@@ -157,7 +159,7 @@ public class ProvidersPage implements Page {
 	private void configureTable() {
 		table.getStyleClass().add("data-table");
 		table.setEditable(false);
-		table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+		table.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
 
 		TableColumn<ProviderDTO, String> name = sortedColumn("name", "Nome", ProviderDTO::name);
 		name.setPrefWidth(220);
@@ -171,7 +173,11 @@ public class ProvidersPage implements Page {
 		TableColumn<ProviderDTO, Boolean> status = statusColumn();
 		status.setPrefWidth(120);
 		TableColumn<ProviderDTO, Void> actionsColumn = actionsColumn();
-		actionsColumn.setPrefWidth(240);
+		actionsColumn.setPrefWidth(390);
+		UiPreferences.get().observe(table, settings -> {
+			double width = 390.0 * settings.fontPercent() / 100;
+			actionsColumn.setMinWidth(width); actionsColumn.setPrefWidth(width);
+		});
 
 		table.getColumns().setAll(name, taxId, specialty, phone, status, actionsColumn);
 	}
@@ -257,7 +263,8 @@ public class ProvidersPage implements Page {
 
 	private Button linkButton(String text, String styleClass, EventHandler<ActionEvent> handler) {
 		Button button = new Button(text);
-		button.getStyleClass().add(styleClass);
+		button.setMinWidth(Region.USE_PREF_SIZE);
+		button.getStyleClass().addAll(styleClass, "action-button");
 		button.setOnAction(handler);
 		return button;
 	}
@@ -455,7 +462,7 @@ public class ProvidersPage implements Page {
 		ButtonType cancel = new ButtonType("Cancelar", ButtonBar.ButtonData.CANCEL_CLOSE);
 		alert.getButtonTypes().setAll(confirm, cancel);
 
-		Optional<ButtonType> choice = alert.showAndWait();
+		Optional<ButtonType> choice = DialogDesignAction.show(alert);
 		if (choice.isEmpty() || choice.get() != confirm) {
 			return;
 		}

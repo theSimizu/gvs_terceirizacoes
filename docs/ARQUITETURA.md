@@ -164,3 +164,15 @@ O código ainda usa contratos, não o modelo completo de projetos, tipos, presta
 Também permanecem pendentes: validação dos dígitos verificadores de CPF/CNPJ e normalização dos documentos de prestadores no servidor; política uniforme de inativação; validações de período no backend; regras de transição de estado; contato/endereço múltiplos; paginação de banco; controle de alterações concorrentes; comprovação de desempenho, backup/restauração e execução em três máquinas.
 
 A documentação descreve o comportamento implementado e serve de base para a evolução. A presença de um pacote, tela ou teste não comprova o atendimento integral aos requisitos do PI.
+
+## Contratos numerados e gerenciamento de perfis — 29/11/2026
+
+Contratos preservam UUID como chave e passam a expor também number, como 00001/2026. A sequência é global crescente, sem reinício anual; o sufixo identifica o ano de emissão no servidor. Não representa número de contratos ativos nem garante ausência de lacunas. A tabela contract_counter mantém a próxima sequência; bloqueio pessimista e transação serializam a emissão entre estações. Exclusões não permitem reutilizar números já confirmados.
+
+Na inicialização, contratos legados sem número recebem uma identificação, sem trocar UUIDs, clientes, prestadores ou ordens vinculadas. A atribuição inicial é ordenada pelo UUID para estabilidade e não pretende reconstruir a ordem histórica de assinatura. Novas inicializações preservam números existentes. O mapeamento mantém a coluna nova anulável para compatibilidade com a atualização de schema existente, e o serviço preenche os registros antes da operação normal. Faça backup antes de atualizar uma instalação.
+
+O desktop apresenta e pesquisa number em contratos e o inclui nos novos eventos de auditoria. Para eventos antigos, a página consulta o número pelo UUID do contrato ainda existente; eventos antigos de contratos já excluídos mantêm a referência original quando não há número recuperável. O filtro de período opera sobre a lista carregada, por datas inclusivas no fuso local do desktop; não é paginação ou filtragem no servidor.
+
+GET /api/usuarios e PUT /api/usuarios/{id}/perfil seguem controller → service → repository, protegidos por JWT e perfil ADM. O serviço revalida o ator dentro do bloqueio de gravação e impede remover o próprio acesso administrativo. DTOs públicos de contas omitem senha/hash. A interface oculta ações pelo perfil local; a autorização definitiva permanece na API.
+
+O dashboard calcula avisos de contratos ativos com término entre hoje e os próximos 30 dias (inclusive), sem enviar notificações externas nem encerrar contratos automaticamente. Dados são atualizados ao entrar no painel ou clicar em Atualizar.

@@ -128,6 +128,10 @@ class ResourceFlowIntegrationTest {
                 .andReturn();
 
         String contractId = read(contractResult, "id");
+        String number=read(contractResult,"number");
+        org.junit.jupiter.api.Assertions.assertTrue(number.matches("\\d{5,}/"+java.time.LocalDate.now().getYear()));
+        mockMvc.perform(get("/api/contratos/"+contractId).header("Authorization","Bearer "+token))
+                .andExpect(jsonPath("$.number").value(number));
 
         mockMvc.perform(post("/api/ordens-servico")
                         .header("Authorization", "Bearer " + token)

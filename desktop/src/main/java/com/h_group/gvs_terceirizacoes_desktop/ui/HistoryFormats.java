@@ -51,6 +51,7 @@ public final class HistoryFormats {
 		DETAIL_LABELS.put("available", "Disponível");
 		DETAIL_LABELS.put("clientId", "Cliente");
 		DETAIL_LABELS.put("providerId", "Prestador");
+		DETAIL_LABELS.put("contractNumber", "Número do contrato");
 		DETAIL_LABELS.put("contractId", "Contrato");
 		DETAIL_LABELS.put("agreedValue", "Valor");
 		DETAIL_LABELS.put("startDate", "Início");

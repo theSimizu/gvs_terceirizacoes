@@ -26,15 +26,18 @@ import java.util.UUID;
 @Service
 public class ContractService {
 
+    private final ContractNumberService numbers;
     private final ContractRepository contractRepository;
     private final ClientRepository clientRepository;
     private final ProviderRepository providerRepository;
 
     public ContractService(
+            ContractNumberService numbers,
             ContractRepository contractRepository,
             ClientRepository clientRepository,
             ProviderRepository providerRepository
     ) {
+        this.numbers = numbers;
         this.contractRepository = contractRepository;
         this.clientRepository = clientRepository;
         this.providerRepository = providerRepository;
@@ -75,6 +78,7 @@ public class ContractService {
         Provider provider = getProvider(request.providerId());
 
         Contract contract = new Contract();
+        contract.setNumber(numbers.next());
         contract.setClient(client);
         contract.setProvider(provider);
         contract.setStartDate(request.startDate());

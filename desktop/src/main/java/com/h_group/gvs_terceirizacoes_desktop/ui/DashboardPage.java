@@ -37,6 +37,7 @@ public class DashboardPage implements Page {
 	private final VBox attention = new VBox(10);
 	private final PieChart ordersChart = new PieChart();
 	private final Label ordersSummary = new Label();
+	private final javafx.scene.layout.FlowPane ordersLegend = new javafx.scene.layout.FlowPane(18,12);
 	private final Label providersSummary = new Label();
 
 	private final BarChart<String, Number> providersChart = new BarChart<>(new CategoryAxis(), new NumberAxis());
@@ -64,27 +65,34 @@ public class DashboardPage implements Page {
 		VBox ordersCard = chartCard("Status das Ordens de Serviço", ordersChart);
 		VBox providersCard = chartCard("Especialidades dos Prestadores", providersChart);
 
-		ordersCard.getChildren().add(ordersSummary);
+		ordersCard.getChildren().add(ordersLegend);
+		ordersLegend.getStyleClass().add("orders-legend");
 		providersCard.getChildren().add(providersSummary);
 		HBox charts = new HBox(24, ordersCard, providersCard);
 		VBox stackedCharts = new VBox(24);
 		VBox stackedStats = new VBox(16);
 		var statCards = java.util.List.copyOf(stats.getChildren());
 		VBox root = new VBox(24, stats, charts, attention);
-		UiPreferences.get().observe(root, value -> {
-			var targetCharts = value.fontPercent() >= 150 ? stackedCharts : charts;
-			var targetStats = value.fontPercent() >= 150 ? stackedStats : stats;
+		Runnable arrange = () -> {
+			var value=UiPreferences.get().current();
+			var targetCharts = (value.fontPercent() >= 150 || root.getWidth()<1040) ? stackedCharts : charts;
+			var targetStats = (value.fontPercent() >= 150 || root.getWidth()<680) ? stackedStats : stats;
 			if (root.getChildren().get(1) != targetCharts) {
 				charts.getChildren().clear();
 				stackedCharts.getChildren().clear();
 				targetCharts.getChildren().addAll(ordersCard, providersCard);
 				root.getChildren().set(1, targetCharts);
+			}
+			if (root.getChildren().getFirst() != targetStats) {
 				stats.getChildren().clear();
 				stackedStats.getChildren().clear();
 				targetStats.getChildren().addAll(statCards);
 				root.getChildren().set(0, targetStats);
 			}
-		});
+		};
+		root.setMinWidth(0);
+		root.widthProperty().addListener((o,a,b) -> arrange.run());
+		UiPreferences.get().observe(root,value -> arrange.run());
 		return root;
 	}
 
@@ -108,7 +116,10 @@ public class DashboardPage implements Page {
 			providersChart.setAnimated(false);
 		});
 		ordersChart.setLegendSide(Side.BOTTOM);
-		ordersChart.setLabelsVisible(true);
+		ordersChart.setLabelsVisible(false);
+		ordersChart.setLegendVisible(false);
+		ordersChart.setMinWidth(0);
+		providersChart.setMinWidth(0);
 		ordersChart.setMinHeight(260);
 		ordersChart.setPrefHeight(280);
 		ordersChart.setMaxWidth(Double.MAX_VALUE);
@@ -128,7 +139,7 @@ public class DashboardPage implements Page {
 		shell.setLoading(true);
 		refreshButton.setDisable(true);
 
-		FxAsync.run(dashboardService::loadSummary, summary -> {
+		FxAsync.runLatest(this, dashboardService::loadSummary, summary -> {
 			refreshButton.setDisable(false);
 			shell.setLoading(false);
 			applySummary(summary);
@@ -167,6 +178,7 @@ public class DashboardPage implements Page {
 		String orderText = orderLabels.entrySet().stream()
 				.map(entry -> entry.getValue() + ": " + summary.ordersByStatus().getOrDefault(entry.getKey(), 0L))
 				.collect(java.util.stream.Collectors.joining(" · "));
+		ordersLegend.getChildren().clear();
 		ordersSummary.setText(orderText);
 		ordersChart.setAccessibleText("Ordens de serviço. " + orderText);
 		String providerText = summary.providersBySpecialty().entrySet().stream()
@@ -176,6 +188,10 @@ public class DashboardPage implements Page {
 		providersChart.setAccessibleText("Especialidades dos prestadores. " + providersSummary.getText());
 		orderLabels.forEach((status, label) -> {
 			long count = summary.ordersByStatus().getOrDefault(status, 0L);
+			Region swatch=new Region(); swatch.getStyleClass().addAll("legend-swatch","legend-"+status);
+			Label legendLabel=new Label(label+" ("+count+")"); legendLabel.setWrapText(true);
+			HBox itemLegend=new HBox(8,swatch,legendLabel); itemLegend.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+			ordersLegend.getChildren().add(itemLegend);
 			if (count > 0) {
 				PieChart.Data item=new PieChart.Data(label + " (" + count + ")", count);
 				item.nodeProperty().addListener((o,a,node) -> { if(node!=null) node.getStyleClass().add("order-"+status); });
@@ -216,6 +232,7 @@ public class DashboardPage implements Page {
 		card.setAccessibleText(title+". Abrir seção.");
 		card.setOnMouseClicked(e -> shell.navigate(destination));
 		card.setOnKeyPressed(e -> { if(e.getCode()==javafx.scene.input.KeyCode.ENTER || e.getCode()==javafx.scene.input.KeyCode.SPACE) { shell.navigate(destination); e.consume(); } });
+		card.setMinWidth(0);
 		card.setMaxWidth(Double.MAX_VALUE);
 		HBox.setHgrow(card, Priority.ALWAYS);
 		return card;

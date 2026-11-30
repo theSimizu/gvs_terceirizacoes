@@ -85,6 +85,7 @@ public class ContractService {
 				return new ApiException("Contrato não encontrado. Atualize a lista.", 404);
 			}
 			if (status == 400) {
+				if (detail.contains("end date must not be before start date")) return new ApiException("A data de término não pode ser anterior à data de início.",400);
 				if (apiException.hasValidationDetails()) {
 					return apiException;
 				}

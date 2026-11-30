@@ -36,12 +36,14 @@ class ShellLayoutTest {
 			assertNull(frame.getTop());
 			assertInstanceOf(VBox.class,content.getLeft());
 			VBox sidebar=(VBox)content.getLeft();
-			assertEquals(600,sidebar.getHeight(),1);
+			assertEquals(600-content.getTop().getLayoutBounds().getHeight(),sidebar.getHeight(),1);
 			assertEquals(112,sidebar.getWidth(),1);
 			Node footer=sidebar.getChildren().getLast();
 			assertTrue(footer.getBoundsInParent().getMaxY()<=sidebar.getHeight()+1);
 			Node controls=frame.lookup("#appearance-theme"); assertNotNull(controls);
-			assertTrue(isDescendant(controls,(Parent)content.getCenter()));
+			assertTrue(isDescendant(controls,(Parent)content.getTop()));
+			assertTrue(sidebar.lookupAll(".nav-item").stream().noneMatch(node -> "usuarios".equals(node.getUserData())));
+			assertNotNull(sidebar.lookup(".profile-menu"));
 		});
 	}
 	@Test void alternativePaletteChangesPrimaryActionInBothThemes() throws Exception {

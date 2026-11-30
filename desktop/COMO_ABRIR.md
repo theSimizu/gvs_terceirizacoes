@@ -75,3 +75,7 @@ Em 10/11/2026, passaram 138 testes do desktop e 36 verificações do iniciador n
 ## Novidades da revisão de usabilidade
 
 Após atualizar backend e desktop, feche e reabra o iniciador para carregar as classes novas. O cabeçalho contém tema/fonte/acessibilidade; a lateral permanece fixa. O painel oferece indicadores clicáveis e contratos a vencer em até 30 dias. Contratos exibem sequência/ano e calendários com Hoje. Auditoria aceita data inicial/final inclusivas. A seção Sobre explica o projeto e oferece seu link no GitHub. Administradores encontram Perfis de acesso; alterações de permissão são aplicadas pela API inclusive a sessões já existentes. Para atualizar o menu após mudança de perfil, saia e entre novamente.
+
+## Segunda revisão de apresentação
+
+Reabra o iniciador para carregar as alterações. Perfis de acesso fica no menu do perfil Administrador, no rodapé da lateral. Em janelas estreitas, as listagens viram blocos com campos e ações; em janelas largas, continuam como tabelas. A busca dos contratos filtra clientes e prestadores antes da seleção. O gráfico de ordens mostra uma legenda organizada abaixo, sem rótulos flutuantes. A atualização dos dados fictícios não muda sua conta, senha, números dos contratos nem configuração de conexão.

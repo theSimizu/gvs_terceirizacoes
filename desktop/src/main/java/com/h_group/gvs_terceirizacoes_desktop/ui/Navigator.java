@@ -47,7 +47,7 @@ public class Navigator {
 		Rectangle2D bounds = Screen.getPrimary().getVisualBounds();
 		double availableWidth = Math.max(1, bounds.getWidth() - 32);
 		double availableHeight = Math.max(1, bounds.getHeight() - 32);
-		stage.setMinWidth(Math.min(1024, availableWidth));
+		stage.setMinWidth(Math.min(800, availableWidth));
 		stage.setMinHeight(Math.min(700, availableHeight));
 		stage.setWidth(Math.min(1280, availableWidth));
 		stage.setHeight(Math.min(800, availableHeight));
@@ -99,13 +99,7 @@ public class Navigator {
 	}
 
 	private void loadIcon() {
-		try (InputStream stream = Navigator.class.getResourceAsStream(LOGO)) {
-			if (stream != null) {
-				stage.getIcons().add(new Image(stream));
-			}
-		} catch (Exception exception) {
-			// The icon is decorative; ignore failures.
-		}
+		stage.getIcons().setAll(CompanyIcon.create(64), CompanyIcon.create(256));
 	}
 
 }

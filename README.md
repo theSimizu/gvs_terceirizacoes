@@ -19,7 +19,7 @@
   <img src="https://img.shields.io/badge/MySQL-8.0-4479A1?style=for-the-badge&logo=mysql&logoColor=white" alt="MySQL 8" />
   <img src="https://img.shields.io/badge/Docker_Compose-v2-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker Compose" />
   <img src="https://img.shields.io/badge/Auth-JWT_HS256-2F2F2F?style=for-the-badge&logo=jsonwebtokens&logoColor=white" alt="JWT HS256" />
-  <img src="https://img.shields.io/badge/Testes-203_aprovados-2EA44F?style=for-the-badge&logo=junit5&logoColor=white" alt="203 testes aprovados" />
+  <img src="https://img.shields.io/badge/Testes-218_aprovados-2EA44F?style=for-the-badge&logo=junit5&logoColor=white" alt="218 testes aprovados" />
 </p>
 
 </div>
@@ -66,7 +66,8 @@ O **GVS Terceirizações** é uma aplicação acadêmica multi-módulo desenvolv
 
 - **Autenticação e controle de acesso:** login, cadastro de contas e perfis `adm` / `user`, com permissões validadas diretamente no banco a cada requisição pela API.
 - **Gestão completa de cadastros:** consulta e manutenção de **clientes**, **prestadores**, **contratos** e **ordens de serviço**, respeitando o perfil do usuário.
-- **Contratos e perfis:** numeração sequencial com ano, calendários com Hoje e gerenciamento de perfis restrito a administradores.
+- **Contratos e perfis:** numeração sequencial com ano, calendários com Hoje e gerenciamento de perfis pelo menu do administrador.
+- **Layout adaptável:** tabelas em telas largas e registros com campos identificados em janelas estreitas, sem rolagem horizontal obrigatória.
 - **Clientes PF/PJ e contato rápido:** suporte a CPF e CNPJ com validação de duplicidade, visualização em **cartões** ou **tabela** e abertura direta de conversa no **WhatsApp** (`wa.me`) a partir do telefone cadastrado.
 - **Painel e auditoria:** indicadores clicáveis, contratos a vencer em até 30 dias, acompanhamento de status e histórico com filtro por período.
 - **Iniciador para Windows (`Iniciar-GVS.cmd`):** detecta o JDK 25, configura o endereço do servidor, testa a conexão com a API e abre o aplicativo JavaFX.
@@ -328,8 +329,8 @@ Com o **JDK 25** configurado, execute os testes dentro de cada módulo:
 
 | Evidência registrada | Resultado |
 | :--- | :--- |
-| **Desktop** — 29/11/2026 | **161 testes aprovados** (sem falhas, erros ou ignorados) |
-| **Backend** — 29/11/2026 | **42 testes aprovados** (incluindo CPF/CNPJ, duplicidade e compatibilidade com clientes existentes) |
+| **Desktop** — 29/11/2026 | **171 testes aprovados** (sem falhas, erros ou ignorados) |
+| **Backend** — 29/11/2026 | **47 testes aprovados** (incluindo CPF/CNPJ, duplicidade e compatibilidade com clientes existentes) |
 | **Revisão visual** | Login, cadastro de conta e modal de cliente conferidos; entrada e painel de acessibilidade verificados em escuro/alto contraste/fonte 200% em prévia isolada |
 
 Os relatórios automatizados são gerados em `target/surefire-reports/` de cada módulo. As execuções registradas possuem datas e escopos distintos e não substituem uma revisão visual completa, o ensaio físico em três computadores ou a validação de backup/restauração. Consulte [docs/TESTES_E_JAVADOC.md](docs/TESTES_E_JAVADOC.md).

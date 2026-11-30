@@ -141,8 +141,12 @@ public class ServiceOrdersPage implements Page {
 		Region spacer = new Region();
 		HBox.setHgrow(spacer, Priority.ALWAYS);
 
-		HBox toolbar = new HBox(12, searchField, statusFilter, spacer, countLabel);
+		Button clear=new Button("Limpar"); clear.setId("orders-clear"); clear.getStyleClass().add("btn-secondary");
+		clear.setOnAction(event -> { searchField.clear(); statusFilter.setValue(ALL_STATUSES); currentPage=1; refreshView(); });
+		javafx.scene.layout.FlowPane toolbar = new javafx.scene.layout.FlowPane(12,10,searchField, statusFilter, clear, countLabel);
 		toolbar.getStyleClass().add("toolbar");
+		toolbar.setMinWidth(0);
+		searchField.setMinWidth(0); searchField.setPrefWidth(320);
 		toolbar.setAlignment(Pos.CENTER_LEFT);
 
 		Label placeholder = new Label("Nenhum registro encontrado.");
@@ -157,7 +161,7 @@ public class ServiceOrdersPage implements Page {
 		pagination.setAlignment(Pos.CENTER_LEFT);
 
 		refreshView();
-		return new VBox(16, toolbar, table, pagination);
+		return new VBox(16, toolbar, ResponsiveTable.wrap(table,this::rowActions), pagination);
 	}
 
 	@Override
@@ -182,6 +186,7 @@ public class ServiceOrdersPage implements Page {
 
 	private void configureStatusFilter() {
 		statusFilter.getStyleClass().add("filter-combo");
+		statusFilter.setMinWidth(240); statusFilter.setPrefWidth(260); statusFilter.setVisibleRowCount(6);
 		statusFilter.getItems().add(ALL_STATUSES);
 		statusFilter.getItems().addAll(ServiceOrderStatuses.all());
 		statusFilter.setConverter(new StringConverter<>() {
@@ -292,6 +297,7 @@ public class ServiceOrdersPage implements Page {
 
 	private TableColumn<ServiceOrderDTO, String> statusColumn() {
 		TableColumn<ServiceOrderDTO, String> column = new TableColumn<>();
+		column.setId("status");
 		column.setGraphic(header("status", "Status"));
 		column.setSortable(false);
 		column.setCellValueFactory(data -> new ReadOnlyObjectWrapper<>(data.getValue().status()));
@@ -331,22 +337,15 @@ public class ServiceOrdersPage implements Page {
 					return;
 				}
 				ServiceOrderDTO order = getTableView().getItems().get(index);
-				Button details = linkButton("Detalhes", "btn-link", event -> showDetails(order));
-				Button edit = linkButton("Editar", "btn-link", event -> openForm(order));
-				MenuButton statusMenu = statusMenu(order);
-				Button delete = linkButton("Excluir", "btn-link-danger", event -> delete(order));
-				delete.setVisible(shell.canDelete());
-				delete.setManaged(shell.canDelete());
-				HBox box = new HBox(8, details, edit, statusMenu, delete);
-				box.setAlignment(Pos.CENTER_LEFT);
-				setGraphic(box);
+				setGraphic(rowActions(order));
 			}
 		});
 		return column;
 	}
 
 	private MenuButton statusMenu(ServiceOrderDTO order) {
-		MenuButton menu = new MenuButton("Status");
+		MenuButton menu = new MenuButton("Alterar status");
+		menu.setMinWidth(Region.USE_PREF_SIZE); menu.setPrefWidth(Region.USE_COMPUTED_SIZE);
 		menu.getStyleClass().add("status-menu");
 		for (String status : ServiceOrderStatuses.all()) {
 			boolean current = status.equals(order.status());
@@ -356,6 +355,18 @@ public class ServiceOrdersPage implements Page {
 			menu.getItems().add(item);
 		}
 		return menu;
+	}
+
+	private Node rowActions(ServiceOrderDTO order) {
+		Button details = linkButton("Detalhes", "btn-link", event -> showDetails(order));
+		Button edit = linkButton("Editar", "btn-link", event -> openForm(order));
+		MenuButton statusMenu = statusMenu(order);
+		Button delete = linkButton("Excluir", "btn-link-danger", event -> delete(order));
+		delete.setVisible(shell.canDelete());
+		delete.setManaged(shell.canDelete());
+		javafx.scene.layout.FlowPane box = new javafx.scene.layout.FlowPane(8,8, details, edit, statusMenu, delete);
+		box.setAlignment(Pos.CENTER_LEFT);
+		return box;
 	}
 
 	private Button header(String field, String title) {
@@ -401,7 +412,7 @@ public class ServiceOrdersPage implements Page {
 		setBusy(true);
 		shell.setLoading(true);
 
-		FxAsync.run(serviceOrderService::findAll, orders -> {
+		FxAsync.runLatest(this, serviceOrderService::findAll, orders -> {
 			allOrders.clear();
 			allOrders.addAll(orders);
 			currentPage = 1;
@@ -540,7 +551,7 @@ public class ServiceOrdersPage implements Page {
 		setBusy(true);
 		shell.setLoading(true);
 
-		FxAsync.run(contractService::findAll, contracts -> {
+		FxAsync.runLatest(this, contractService::findAll, contracts -> {
 			setBusy(false);
 			shell.setLoading(false);
 
@@ -594,7 +605,7 @@ public class ServiceOrdersPage implements Page {
 		shell.clearError();
 		setBusy(true);
 		shell.setLoading(true);
-		FxAsync.run(() -> {
+		FxAsync.runLatest(this, () -> {
 			ServiceOrderDTO updated = serviceOrderService.setStatus(order.id(), status);
 			auditLog.record(AuditLog.STATUS_CHANGE, AuditLog.SERVICE_ORDER, idOf(order),
 					Map.of("status", updated.status()));
@@ -618,7 +629,7 @@ public class ServiceOrdersPage implements Page {
 		shell.clearError();
 		setBusy(true);
 		shell.setLoading(true);
-		FxAsync.run(() -> {
+		FxAsync.runLatest(this, () -> {
 			serviceOrderService.delete(order.id());
 			auditLog.record(AuditLog.DELETE, AuditLog.SERVICE_ORDER, idOf(order), Map.of());
 			return Boolean.TRUE;

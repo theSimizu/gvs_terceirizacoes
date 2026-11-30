@@ -115,8 +115,10 @@ public class ProvidersPage implements Page {
 		Region spacer = new Region();
 		HBox.setHgrow(spacer, Priority.ALWAYS);
 
-		HBox toolbar = new HBox(12, searchField, spacer, countLabel);
+		javafx.scene.layout.FlowPane toolbar = new javafx.scene.layout.FlowPane(12,10,searchField, spacer, countLabel);
 		toolbar.getStyleClass().add("toolbar");
+		toolbar.setMinWidth(0);
+		searchField.setMinWidth(0); searchField.setPrefWidth(320);
 		toolbar.setAlignment(Pos.CENTER_LEFT);
 
 		Label placeholder = new Label("Nenhum registro encontrado.");
@@ -131,7 +133,7 @@ public class ProvidersPage implements Page {
 		pagination.setAlignment(Pos.CENTER_LEFT);
 
 		refreshView();
-		return new VBox(16, toolbar, table, pagination);
+		return new VBox(16, toolbar, ResponsiveTable.wrap(table,this::rowActions), pagination);
 	}
 
 	@Override
@@ -202,6 +204,7 @@ public class ProvidersPage implements Page {
 
 	private TableColumn<ProviderDTO, Boolean> statusColumn() {
 		TableColumn<ProviderDTO, Boolean> column = new TableColumn<>();
+		column.setId("status");
 		column.setGraphic(header("available", "Status"));
 		column.setSortable(false);
 		column.setCellValueFactory(data -> new ReadOnlyObjectWrapper<>(data.getValue().available()));
@@ -240,16 +243,21 @@ public class ProvidersPage implements Page {
 					return;
 				}
 				ProviderDTO provider = getTableView().getItems().get(index);
-				Button edit = linkButton("Editar", "btn-link", event -> openForm(provider));
-				Button toggle = linkButton(provider.available() ? "Marcar Ocupado" : "Marcar Disponível",
-						"btn-link-warning", event -> toggleAvailability(provider));
-				Button delete = linkButton("Excluir", "btn-link-danger", event -> delete(provider));
-				HBox box = new HBox(10, edit, toggle, delete);
-				box.setAlignment(Pos.CENTER_LEFT);
-				setGraphic(box);
+				setGraphic(rowActions(provider));
 			}
 		});
 		return column;
+	}
+
+	private Node rowActions(ProviderDTO provider) {
+		if (!shell.canManageRegistries()) return null;
+		Button edit = linkButton("Editar", "btn-link", event -> openForm(provider));
+		Button toggle = linkButton(provider.available() ? "Marcar Ocupado" : "Marcar Disponível",
+				"btn-link-warning", event -> toggleAvailability(provider));
+		Button delete = linkButton("Excluir", "btn-link-danger", event -> delete(provider));
+		javafx.scene.layout.FlowPane box = new javafx.scene.layout.FlowPane(10,8, edit, toggle, delete);
+		box.setAlignment(Pos.CENTER_LEFT);
+		return box;
 	}
 
 	private Button header(String field, String title) {
@@ -295,7 +303,7 @@ public class ProvidersPage implements Page {
 		setBusy(true);
 		shell.setLoading(true);
 
-		FxAsync.run(providerService::findAll, providers -> {
+		FxAsync.runLatest(this, providerService::findAll, providers -> {
 			allProviders.clear();
 			allProviders.addAll(providers);
 			currentPage = 1;
@@ -436,7 +444,7 @@ public class ProvidersPage implements Page {
 		shell.clearError();
 		setBusy(true);
 		shell.setLoading(true);
-		FxAsync.run(() -> {
+		FxAsync.runLatest(this, () -> {
 			ProviderDTO updated = providerService.setAvailable(provider.id(), !provider.available());
 			auditLog.record(AuditLog.STATUS_CHANGE, AuditLog.PROVIDER, idOf(provider),
 					Map.of("available", !provider.available()));
@@ -470,7 +478,7 @@ public class ProvidersPage implements Page {
 		shell.clearError();
 		setBusy(true);
 		shell.setLoading(true);
-		FxAsync.run(() -> {
+		FxAsync.runLatest(this, () -> {
 			providerService.delete(provider.id());
 			auditLog.record(AuditLog.DELETE, AuditLog.PROVIDER, idOf(provider), Map.of());
 			return Boolean.TRUE;

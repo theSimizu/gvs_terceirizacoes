@@ -12,7 +12,7 @@ public record CreateClientRequest(
                 message = "must be a CPF with 11 digits or a CNPJ with 14 digits") String cnpj,
         @NotBlank @Email String email,
         @NotBlank @Size(min = 10, max = 20) String phone,
-        String address,
+        @Size(max = 255) String address,
         ClientStatus status
 ) {
 }

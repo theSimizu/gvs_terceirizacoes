@@ -132,8 +132,10 @@ public class ContractsPage implements Page {
 		Region spacer = new Region();
 		HBox.setHgrow(spacer, Priority.ALWAYS);
 
-		HBox toolbar = new HBox(12, searchField, spacer, countLabel);
+		javafx.scene.layout.FlowPane toolbar = new javafx.scene.layout.FlowPane(12,10,searchField, spacer, countLabel);
 		toolbar.getStyleClass().add("toolbar");
+		toolbar.setMinWidth(0);
+		searchField.setMinWidth(0); searchField.setPrefWidth(320);
 		toolbar.setAlignment(Pos.CENTER_LEFT);
 
 		Label placeholder = new Label("Nenhum registro encontrado.");
@@ -148,7 +150,7 @@ public class ContractsPage implements Page {
 		pagination.setAlignment(Pos.CENTER_LEFT);
 
 		refreshView();
-		return new VBox(16, toolbar, table, pagination);
+		return new VBox(16, toolbar, ResponsiveTable.wrap(table,this::rowActions), pagination);
 	}
 
 	@Override
@@ -265,6 +267,7 @@ public class ContractsPage implements Page {
 
 	private TableColumn<ContractDTO, String> statusColumn() {
 		TableColumn<ContractDTO, String> column = new TableColumn<>();
+		column.setId("status");
 		column.setGraphic(header("status", "Status"));
 		column.setSortable(false);
 		column.setCellValueFactory(data -> new ReadOnlyObjectWrapper<>(data.getValue().status()));
@@ -304,16 +307,21 @@ public class ContractsPage implements Page {
 					return;
 				}
 				ContractDTO contract = getTableView().getItems().get(index);
-				Button edit = linkButton("Editar", "btn-link", event -> openForm(contract));
-				Button toggle = linkButton(isActive(contract.status()) ? "Encerrar" : "Reativar",
-						"btn-link-warning", event -> toggleStatus(contract));
-				Button delete = linkButton("Excluir", "btn-link-danger", event -> delete(contract));
-				HBox box = new HBox(10, edit, toggle, delete);
-				box.setAlignment(Pos.CENTER_LEFT);
-				setGraphic(box);
+				setGraphic(rowActions(contract));
 			}
 		});
 		return column;
+	}
+
+	private Node rowActions(ContractDTO contract) {
+		if (!shell.canManageRegistries()) return null;
+		Button edit = linkButton("Editar", "btn-link", event -> openForm(contract));
+		Button toggle = linkButton(isActive(contract.status()) ? "Encerrar" : "Reativar",
+				"btn-link-warning", event -> toggleStatus(contract));
+		Button delete = linkButton("Excluir", "btn-link-danger", event -> delete(contract));
+		javafx.scene.layout.FlowPane box = new javafx.scene.layout.FlowPane(10,8, edit, toggle, delete);
+		box.setAlignment(Pos.CENTER_LEFT);
+		return box;
 	}
 
 	private Button header(String field, String title) {
@@ -359,7 +367,7 @@ public class ContractsPage implements Page {
 		setBusy(true);
 		shell.setLoading(true);
 
-		FxAsync.run(contractService::findAll, contracts -> {
+		FxAsync.runLatest(this, contractService::findAll, contracts -> {
 			allContracts.clear();
 			allContracts.addAll(contracts);
 			currentPage = 1;
@@ -475,7 +483,7 @@ public class ContractsPage implements Page {
 		setBusy(true);
 		shell.setLoading(true);
 
-		FxAsync.run(() -> new Lookups(clientService.findAll(), providerService.findAll()), lookups -> {
+		FxAsync.runLatest(this, () -> new Lookups(clientService.findAll(), providerService.findAll()), lookups -> {
 			setBusy(false);
 			shell.setLoading(false);
 
@@ -529,7 +537,7 @@ public class ContractsPage implements Page {
 		shell.clearError();
 		setBusy(true);
 		shell.setLoading(true);
-		FxAsync.run(() -> {
+		FxAsync.runLatest(this, () -> {
 			ContractDTO updated = contractService.toggleStatus(contract.id(), contract.status());
 			auditLog.record(AuditLog.STATUS_CHANGE, AuditLog.CONTRACT, idOf(contract),
 					contractDetails(updated, Map.of("status", updated.status())));
@@ -553,7 +561,7 @@ public class ContractsPage implements Page {
 		shell.clearError();
 		setBusy(true);
 		shell.setLoading(true);
-		FxAsync.run(() -> {
+		FxAsync.runLatest(this, () -> {
 			contractService.delete(contract.id());
 			auditLog.record(AuditLog.DELETE, AuditLog.CONTRACT, idOf(contract), contractDetails(contract, Map.of()));
 			return Boolean.TRUE;

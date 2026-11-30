@@ -130,8 +130,9 @@ public class HistoryPage implements Page {
 		Region spacer = new Region();
 		HBox.setHgrow(spacer, Priority.ALWAYS);
 
-		HBox toolbar = new HBox(12, searchField, actionFilter, entityFilter, spacer, countLabel);
+		javafx.scene.layout.FlowPane toolbar = new javafx.scene.layout.FlowPane(12,10, searchField, actionFilter, entityFilter, spacer, countLabel);
 		toolbar.getStyleClass().add("toolbar");
+		toolbar.setMinWidth(0); searchField.setMinWidth(0); searchField.setPrefWidth(320);
 		toolbar.setAlignment(Pos.CENTER_LEFT);
 
 		Label placeholder = new Label("Nenhum registro encontrado.");
@@ -154,9 +155,18 @@ public class HistoryPage implements Page {
 		toDate.valueProperty().addListener((o,a,b) -> { currentPage=1; refreshView(); });
 		Button clear=new Button("Limpar período"); clear.getStyleClass().add("btn-secondary");
 		clear.setOnAction(e -> { fromDate.setValue(null); toDate.setValue(null); });
-		javafx.scene.layout.FlowPane period=new javafx.scene.layout.FlowPane(12,8,new Label("Período"),fromDate,toDate,clear);
+		Button applyPeriod=new Button("Aplicar período"); applyPeriod.getStyleClass().add("btn-secondary");
+		applyPeriod.setOnAction(event -> {
+			var fromError=DateControls.commit(fromDate,"Data inicial");
+			var toError=DateControls.commit(toDate,"Data final");
+			if(fromError.isPresent() || toError.isPresent()) {
+				shell.showError(fromError.orElseGet(toError::get)); visibleEntries.clear(); renderPage(); return;
+			}
+			currentPage=1; refreshView();
+		});
+		javafx.scene.layout.FlowPane period=new javafx.scene.layout.FlowPane(12,8,new Label("Período"),fromDate,toDate,applyPeriod,clear);
 		refreshView();
-		return new VBox(16, toolbar, period, table, pagination);
+		return new VBox(16, toolbar, period, ResponsiveTable.wrap(table, entry -> linkButton("Ver detalhes", "btn-secondary", event -> showDetails(entry))), pagination);
 	}
 
 	@Override
@@ -266,6 +276,7 @@ public class HistoryPage implements Page {
 
 	private TableColumn<HistoryDTO, String> actionColumn() {
 		TableColumn<HistoryDTO, String> column = new TableColumn<>();
+		column.setId("action");
 		column.setGraphic(header("action", "Ação"));
 		column.setSortable(false);
 		column.setCellValueFactory(data -> new ReadOnlyObjectWrapper<>(data.getValue().action()));
@@ -406,7 +417,7 @@ public class HistoryPage implements Page {
 		setBusy(true);
 		shell.setLoading(true);
 
-		FxAsync.run(() -> {
+		FxAsync.runLatest(this, () -> {
 			var numbers = new HashMap<String,String>();
 			for (var contract : contractService.findAll()) numbers.put(contract.id().toString(), contract.displayNumber());
 			return new AuditData(historyService.findAll(), numbers);
@@ -427,6 +438,11 @@ public class HistoryPage implements Page {
 	}
 
 	private void refreshView() {
+		var fromError=DateControls.validate(fromDate,"Data inicial");
+		var toError=DateControls.validate(toDate,"Data final");
+		if(fromError.isPresent() || toError.isPresent()) {
+			shell.showError(fromError.orElseGet(toError::get)); visibleEntries.clear(); renderPage(); return;
+		}
 		String query = searchField.getText() == null ? ""
 				: searchField.getText().trim().toLowerCase(Locale.ROOT);
 		String action = actionFilter.getValue();

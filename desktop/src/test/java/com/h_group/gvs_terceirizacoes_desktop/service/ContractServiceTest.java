@@ -36,6 +36,14 @@ class ContractServiceTest {
 	private final ContractService contractService = new ContractService(contractClient);
 
 	@Test
+	void explainsServerPeriodValidationInPortuguese() {
+		UUID id=UUID.randomUUID();
+		when(contractClient.update(eq(id),any())).thenThrow(new ApiException("Contract end date must not be before start date",400));
+		ApiException error=assertThrows(ApiException.class,()->contractService.update(id,new UpdateContractRequest(null,null,null,null,null,"active")));
+		assertEquals("A data de término não pode ser anterior à data de início.",error.getMessage());
+	}
+
+	@Test
 	void returnsContracts() {
 		ContractDTO contract = contract("active");
 		when(contractClient.findAll()).thenReturn(List.of(contract));

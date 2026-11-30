@@ -22,7 +22,7 @@ Em outro terminal, na pasta `desktop`:
 
 O desktop inclui testes de controles JavaFX e precisa de ambiente gráfico com bibliotecas nativas compatíveis. Não pressupõe execução em servidor sem interface gráfica.
 
-Em **29/11/2026**, foram aprovados **42 testes backend e 161 desktop, total de 203**, sem falhas, erros ou testes ignorados. A revisão inclui CPF/CNPJ, normalização/duplicidade e preservação de registros legados, validações do formulário, cartões por perfil e formação segura dos links WhatsApp. Cliques de teste usam callbacks controlados; não abrem conversas reais. A revisão de usabilidade acrescenta emissão concorrente e atribuição de números aos contratos existentes, gestão de perfis com token já emitido, filtro inclusivo de auditoria, atualização repetida dos gráficos, mudança efetiva de paleta, lateral fixa e fronteiras dos avisos de vencimento. Testes de layout/CSS usam cenas sem exibir janelas.
+Em **29/11/2026**, foram aprovados **47 testes backend e 171 desktop, total de 218**, sem falhas, erros ou testes ignorados. A revisão inclui CPF/CNPJ, normalização/duplicidade e preservação de registros legados, validações do formulário, cartões por perfil e formação segura dos links WhatsApp. Cliques de teste usam callbacks controlados; não abrem conversas reais. A revisão de usabilidade acrescenta emissão concorrente e atribuição de números aos contratos existentes, gestão de perfis com token já emitido, filtro inclusivo de auditoria, atualização repetida dos gráficos, mudança efetiva de paleta, lateral fixa e fronteiras dos avisos de vencimento. Testes de layout/CSS usam cenas sem exibir janelas.
 
 Na base MySQL local, foi feito backup privado antes de reconstruir somente a API. O registro original de cada um dos quatro recursos foi preservado, o contrato existente recebeu número e cinco exemplos de cada tipo foram criados pela API. Duas reexecuções do comando de demonstração não criaram duplicatas. O banco ficou com seis clientes, seis prestadores, seis contratos e seis ordens. Este é um ensaio local, não a validação das três máquinas nem da restauração do backup.
 
@@ -89,3 +89,15 @@ Ao alterar Java ou POM, repita as verificações apropriadas e gere novamente o 
 | README e guias | Como instalar, operar, entender e validar a aplicação? |
 
 Para conectar os exemplos do código à disciplina, consulte [conceitos de POO](CONCEITOS_POO.md).
+
+## Segunda revisão de usabilidade — 29/11/2026
+
+A suíte adiciona casos de listagem compacta/larga, ações desabilitadas durante carregamento, ausência de barras internas na tabela dimensionada, pesquisa por nome acentuado/documento mascarado, preservação do calendário nativo após troca de skin, botão Hoje, legenda sem sobreposição e ícone quadrado. A revisão complementar mede seis páginas em larguras 800/1024/1366 e fontes 100%/200%, usando dados sintéticos e cenas JavaFX sem exibir janelas; não substitui teste interativo em diferentes monitores.
+
+A carga pela API foi executada sobre os cinco conjuntos identificados da versão anterior: vinte registros atualizados, nenhum novo. Conferidos IDs, números, vínculos, campos completos e preservação dos cadastros fora do conjunto. Uma reexecução comum terminou sem criar ou alterar registros. O SQL manual teve somente as quatro cargas operacionais alinhadas ao JSON; a estrutura e as contas acadêmicas existentes foram preservadas. Não foi executado na base operacional.
+
+## Auditoria final das mudanças da noite
+
+Em 29/11/2026, a revisão final aprovou 47 testes backend e 171 desktop, total de 218. Novos casos cobrem datas digitadas/impossíveis, período inválido na criação e em atualizações parciais, término omitido versus removido explicitamente, endereço longo, conta removida/rebaixada entre autenticação e gravação, consultas fora de ordem e retorno à página de perfis durante uma operação assíncrona.
+
+A carga SQL completa também foi executada em MySQL 8 descartável, sem portas expostas: seis tabelas de domínio com cinco registros, contador interno com uma linha e próxima sequência 6, vínculos preservados e número duplicado recusado. O container e seu volume anônimo foram removidos; o volume operacional permaneceu intacto. Na API operacional, após backup e reconstrução somente do backend, períodos inválidos e endereço longo retornaram 400; todos os registros e números anteriores permaneceram idênticos. A remoção explícita do término é coberta pela integração H2; os ensaios inválidos no banco operacional não criaram ou alteraram cadastros.

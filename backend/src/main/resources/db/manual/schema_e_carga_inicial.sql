@@ -4,8 +4,8 @@
 -- Projeto Interdisciplinar — 3º Semestre (ADS · FATEC Indaiatuba · Grupo H)
 --
 -- Este script cria um banco isolado (`gvs_pi_demonstracao`) com as seis tabelas
--- do modelo relacional, suas chaves primárias, estrangeiras, restrições UNIQUE
--- e CHECK, e carrega 5 registros fictícios por tabela.
+-- do modelo relacional e o contador interno de contratos, com suas chaves e restrições UNIQUE
+-- e CHECK. Cada tabela de domínio recebe 5 registros; o contador tem uma linha.
 --
 -- Nota: o backend Spring Boot cria/atualiza o banco operacional (`gvs_terceirizacoes`)
 -- via Hibernate. Para login real, utilize o cadastro do aplicativo e o procedimento
@@ -64,6 +64,7 @@ CREATE TABLE providers (
 
 CREATE TABLE contracts (
 	id BINARY(16) NOT NULL,
+	number VARCHAR(32),
 	client_id BINARY(16) NOT NULL,
 	provider_id BINARY(16) NOT NULL,
 	start_date DATE NOT NULL,
@@ -73,9 +74,17 @@ CREATE TABLE contracts (
 	created_at DATETIME(6) NOT NULL,
 	updated_at DATETIME(6) NOT NULL,
 	CONSTRAINT pk_contracts PRIMARY KEY (id),
+	CONSTRAINT uk_contracts_number UNIQUE (number),
 	CONSTRAINT fk_contracts_client FOREIGN KEY (client_id) REFERENCES clients (id),
 	CONSTRAINT fk_contracts_provider FOREIGN KEY (provider_id) REFERENCES providers (id),
 	CONSTRAINT chk_contracts_status CHECK (status IN ('ACTIVE', 'CLOSED'))
+) ENGINE=InnoDB;
+
+CREATE TABLE contract_counter (
+	id INT NOT NULL,
+	next_value BIGINT NOT NULL,
+	CONSTRAINT pk_contract_counter PRIMARY KEY (id),
+	CONSTRAINT chk_contract_counter CHECK (id = 1 AND next_value > 0)
 ) ENGINE=InnoDB;
 
 CREATE TABLE service_orders (
@@ -116,32 +125,34 @@ INSERT INTO users (id, name, email, password, role, created_at, updated_at) VALU
 	(UNHEX(LPAD('0105', 32, '0')), 'Operador 4',         'operador4@example.test', @hash_demo, 'USER', NOW(6), NOW(6));
 
 INSERT INTO clients (id, legal_name, cnpj, email, phone, address, status, created_at, updated_at) VALUES
-	(UNHEX(LPAD('0201', 32, '0')), 'Cliente Exemplo 1 Ltda', '00000000000001', 'cliente1@example.test', '19900000001', 'Rua Exemplo, 100 - Indaiatuba/SP', 'ACTIVE',   NOW(6), NOW(6)),
-	(UNHEX(LPAD('0202', 32, '0')), 'Cliente Exemplo 2 Ltda', '00000000000002', 'cliente2@example.test', '19900000002', 'Av. Exemplo, 200 - Indaiatuba/SP', 'ACTIVE',   NOW(6), NOW(6)),
-	(UNHEX(LPAD('0203', 32, '0')), 'Cliente Exemplo 3 Ltda', '00000000000003', 'cliente3@example.test', '19900000003', 'Rua Exemplo, 300 - Indaiatuba/SP', 'ACTIVE',   NOW(6), NOW(6)),
-	(UNHEX(LPAD('0204', 32, '0')), 'Cliente Pessoa Física 4', '00000000004',   'cliente4@example.test', '19900000004', 'Rua Exemplo, 400 - Indaiatuba/SP', 'ACTIVE',   NOW(6), NOW(6)),
-	(UNHEX(LPAD('0205', 32, '0')), 'Cliente Exemplo 5 Ltda', '00000000000005', 'cliente5@example.test', '19900000005', 'Av. Exemplo, 500 - Indaiatuba/SP', 'INACTIVE', NOW(6), NOW(6));
+	(UNHEX(LPAD('0201', 32, '0')), 'Vila Serena Condomínios', '72600001000188', 'contato@vilaserena.example', '19900000101', 'Rua das Magnólias, 248 — Jardim Primavera, Indaiatuba/SP — CEP 13340-120', 'ACTIVE', NOW(6), NOW(6)),
+	(UNHEX(LPAD('0202', 32, '0')), 'Horizonte Centro Empresarial', '72600002000122', 'contato@horizonteempresarial.example', '19900000102', 'Av. das Palmeiras, 920, bloco B — Parque Empresarial, Indaiatuba/SP — CEP 13347-310', 'ACTIVE', NOW(6), NOW(6)),
+	(UNHEX(LPAD('0203', 32, '0')), 'Jardins do Sol Residencial', '72600003000177', 'contato@jardinsdosol.example', '19900000103', 'Rua dos Ipês, 135 — Jardim Bela Vista, Salto/SP — CEP 13320-180', 'ACTIVE', NOW(6), NOW(6)),
+	(UNHEX(LPAD('0204', 32, '0')), 'Clínica Vale Sereno', '72600004000111', 'contato@valesereno.example', '19900000104', 'Av. Lago Sereno, 560, sala 12 — Centro, Indaiatuba/SP — CEP 13330-240', 'ACTIVE', NOW(6), NOW(6)),
+	(UNHEX(LPAD('0205', 32, '0')), 'Pátio das Acácias Comércio', '72600005000166', 'contato@patiodasacacias.example', '19900000105', 'Rua das Acácias, 780 — Vila Nova, Itu/SP — CEP 13300-450', 'ACTIVE', NOW(6), NOW(6));
 
 INSERT INTO providers (id, name, tax_id, specialty, email, phone, available) VALUES
-	(UNHEX(LPAD('0301', 32, '0')), 'Prestador Exemplo 1', '00000000001', 'Limpeza',    'prestador1@example.test', '19900000011', TRUE),
-	(UNHEX(LPAD('0302', 32, '0')), 'Prestador Exemplo 2', '00000000002', 'Elétrica',   'prestador2@example.test', '19900000012', TRUE),
-	(UNHEX(LPAD('0303', 32, '0')), 'Prestador Exemplo 3', '00000000003', 'Portaria',   'prestador3@example.test', '19900000013', TRUE),
-	(UNHEX(LPAD('0304', 32, '0')), 'Prestador Exemplo 4', '00000000004', 'Hidráulica', 'prestador4@example.test', '19900000014', TRUE),
-	(UNHEX(LPAD('0305', 32, '0')), 'Prestador Exemplo 5', '00000000005', 'Manutenção', 'prestador5@example.test', '19900000015', FALSE);
+	(UNHEX(LPAD('0301', 32, '0')), 'Marina Duarte', '85240370168', 'Limpeza e conservação', 'marina.duarte@profissionais.example', '19900000201', TRUE),
+	(UNHEX(LPAD('0302', 32, '0')), 'Rafael Monteiro', '85240370249', 'Portaria e controle de acesso', 'rafael.monteiro@profissionais.example', '19900000202', FALSE),
+	(UNHEX(LPAD('0303', 32, '0')), 'Camila Nogueira', '85240370320', 'Jardinagem', 'camila.nogueira@profissionais.example', '19900000203', TRUE),
+	(UNHEX(LPAD('0304', 32, '0')), 'Bruno Azevedo', '85240370400', 'Manutenção predial', 'bruno.azevedo@profissionais.example', '19900000204', TRUE),
+	(UNHEX(LPAD('0305', 32, '0')), 'Larissa Peixoto', '85240370591', 'Recepção e atendimento', 'larissa.peixoto@profissionais.example', '19900000205', TRUE);
 
-INSERT INTO contracts (id, client_id, provider_id, start_date, end_date, agreed_value, status, created_at, updated_at) VALUES
-	(UNHEX(LPAD('0401', 32, '0')), UNHEX(LPAD('0201', 32, '0')), UNHEX(LPAD('0301', 32, '0')), '2026-11-01', '2026-11-30',  500.00, 'ACTIVE', NOW(6), NOW(6)),
-	(UNHEX(LPAD('0402', 32, '0')), UNHEX(LPAD('0202', 32, '0')), UNHEX(LPAD('0302', 32, '0')), '2026-11-01', '2026-11-30', 1000.00, 'ACTIVE', NOW(6), NOW(6)),
-	(UNHEX(LPAD('0403', 32, '0')), UNHEX(LPAD('0203', 32, '0')), UNHEX(LPAD('0303', 32, '0')), '2026-11-01', '2026-11-30', 1500.00, 'ACTIVE', NOW(6), NOW(6)),
-	(UNHEX(LPAD('0404', 32, '0')), UNHEX(LPAD('0204', 32, '0')), UNHEX(LPAD('0304', 32, '0')), '2026-11-01', '2026-11-30', 2000.00, 'ACTIVE', NOW(6), NOW(6)),
-	(UNHEX(LPAD('0405', 32, '0')), UNHEX(LPAD('0205', 32, '0')), UNHEX(LPAD('0305', 32, '0')), '2026-11-01', '2026-11-30', 2500.00, 'CLOSED', NOW(6), NOW(6));
+INSERT INTO contracts (id, number, client_id, provider_id, start_date, end_date, agreed_value, status, created_at, updated_at) VALUES
+	(UNHEX(LPAD('0401', 32, '0')), '00001/2026', UNHEX(LPAD('0201', 32, '0')), UNHEX(LPAD('0301', 32, '0')), '2026-09-01', '2026-12-15', 6850.00, 'ACTIVE', NOW(6), NOW(6)),
+	(UNHEX(LPAD('0402', 32, '0')), '00002/2026', UNHEX(LPAD('0202', 32, '0')), UNHEX(LPAD('0302', 32, '0')), '2026-06-01', '2027-05-31', 12400.00, 'ACTIVE', NOW(6), NOW(6)),
+	(UNHEX(LPAD('0403', 32, '0')), '00003/2026', UNHEX(LPAD('0203', 32, '0')), UNHEX(LPAD('0303', 32, '0')), '2026-10-01', '2026-12-20', 2800.00, 'ACTIVE', NOW(6), NOW(6)),
+	(UNHEX(LPAD('0404', 32, '0')), '00004/2026', UNHEX(LPAD('0204', 32, '0')), UNHEX(LPAD('0304', 32, '0')), '2026-11-01', '2027-10-31', 9200.00, 'ACTIVE', NOW(6), NOW(6)),
+	(UNHEX(LPAD('0405', 32, '0')), '00005/2026', UNHEX(LPAD('0205', 32, '0')), UNHEX(LPAD('0305', 32, '0')), '2026-08-15', '2026-12-29', 5600.00, 'ACTIVE', NOW(6), NOW(6));
+
+INSERT INTO contract_counter (id, next_value) VALUES (1, 6);
 
 INSERT INTO service_orders (id, contract_id, description, execution_date, status, created_at, updated_at) VALUES
-	(UNHEX(LPAD('0501', 32, '0')), UNHEX(LPAD('0401', 32, '0')), 'Serviço demonstrativo 1 - Limpeza pós-obra',          '2026-11-11', 'PENDING',     NOW(6), NOW(6)),
-	(UNHEX(LPAD('0502', 32, '0')), UNHEX(LPAD('0402', 32, '0')), 'Serviço demonstrativo 2 - Manutenção elétrica',       '2026-11-12', 'IN_PROGRESS', NOW(6), NOW(6)),
-	(UNHEX(LPAD('0503', 32, '0')), UNHEX(LPAD('0403', 32, '0')), 'Serviço demonstrativo 3 - Plantão de portaria',       '2026-11-13', 'COMPLETED',   NOW(6), NOW(6)),
-	(UNHEX(LPAD('0504', 32, '0')), UNHEX(LPAD('0404', 32, '0')), 'Serviço demonstrativo 4 - Reparo hidráulico',         '2026-11-14', 'CANCELED',    NOW(6), NOW(6)),
-	(UNHEX(LPAD('0505', 32, '0')), UNHEX(LPAD('0405', 32, '0')), 'Serviço demonstrativo 5 - Inspeção preventiva geral', '2026-11-15', 'PENDING',     NOW(6), NOW(6));
+	(UNHEX(LPAD('0501', 32, '0')), UNHEX(LPAD('0401', 32, '0')), 'Higienização das áreas comuns e vidros do bloco administrativo', '2026-11-30', 'PENDING', NOW(6), NOW(6)),
+	(UNHEX(LPAD('0502', 32, '0')), UNHEX(LPAD('0402', 32, '0')), 'Controle de acesso de visitantes e conferência de entregas na portaria', '2026-12-01', 'IN_PROGRESS', NOW(6), NOW(6)),
+	(UNHEX(LPAD('0503', 32, '0')), UNHEX(LPAD('0403', 32, '0')), 'Poda de arbustos e manutenção dos canteiros da entrada principal', '2026-11-27', 'COMPLETED', NOW(6), NOW(6)),
+	(UNHEX(LPAD('0504', 32, '0')), UNHEX(LPAD('0404', 32, '0')), 'Inspeção dos quadros elétricos e manutenção preventiva da iluminação', '2026-12-02', 'CANCELED', NOW(6), NOW(6)),
+	(UNHEX(LPAD('0505', 32, '0')), UNHEX(LPAD('0405', 32, '0')), 'Recepção dos lojistas e organização do atendimento do estacionamento', '2026-12-05', 'PENDING', NOW(6), NOW(6));
 
 INSERT INTO histories (id, action, entity, document_id, details, date) VALUES
 	(UNHEX(LPAD('0601', 32, '0')), 'CREATE', 'ServiceOrder', BIN_TO_UUID(UNHEX(LPAD('0501', 32, '0'))), JSON_OBJECT('source', 'demo'), NOW(6)),

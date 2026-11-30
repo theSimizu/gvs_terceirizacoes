@@ -74,7 +74,6 @@ public class ClientsPage implements Page {
 
 	private final TableView<ClientDTO> table = new TableView<>(pageItems);
 	private final TilePane cards = new TilePane(18, 18);
-	private final ScrollPane cardsScroll = new ScrollPane(cards);
 	private final Label activeCount = new Label("0");
 	private final Label peopleCount = new Label("0");
 	private final Label totalCount = new Label("0");
@@ -143,10 +142,8 @@ public class ClientsPage implements Page {
 		cardView.setSelected(true);
 		cardView.getStyleClass().add("view-switch");
 		tableView.getStyleClass().add("view-switch");
-		cardsScroll.visibleProperty().bind(cardView.selectedProperty());
-		cardsScroll.managedProperty().bind(cardView.selectedProperty());
-		table.visibleProperty().bind(tableView.selectedProperty());
-		table.managedProperty().bind(tableView.selectedProperty());
+		cards.visibleProperty().bind(cardView.selectedProperty());
+		cards.managedProperty().bind(cardView.selectedProperty());
 		views.selectedToggleProperty().addListener((observable, previous, selected) -> {
 			if (selected == null) { views.selectToggle(previous); }
 		});
@@ -163,6 +160,8 @@ public class ClientsPage implements Page {
 		});
 		FlowPane toolbar = new FlowPane(12, 12, searchField, order, countLabel, cardView, tableView);
 		toolbar.getStyleClass().add("toolbar");
+		toolbar.setMinWidth(0);
+		searchField.setMinWidth(0); searchField.setPrefWidth(320);
 		toolbar.setAlignment(Pos.CENTER_LEFT);
 
 		Label placeholder = new Label("Nenhum registro encontrado.");
@@ -176,17 +175,16 @@ public class ClientsPage implements Page {
 		pagination.getStyleClass().add("pagination-bar");
 		pagination.setAlignment(Pos.CENTER_LEFT);
 
-		cardsScroll.setFitToWidth(true);
-		cardsScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-		cardsScroll.getStyleClass().add("clients-scroll");
-		cardsScroll.setPrefViewportHeight(530);
-		cards.setPrefColumns(2);
+		Node responsiveTable = ResponsiveTable.cards(table, client -> ClientCard.create(client,shell.canManageRegistries(),
+				() -> openForm(client), () -> toggleStatus(client), () -> delete(client), this::openWhatsApp));
+		responsiveTable.visibleProperty().bind(tableView.selectedProperty());
+		responsiveTable.managedProperty().bind(tableView.selectedProperty());
+		StackPane presentation = new StackPane(cards,responsiveTable);
+		presentation.setMinWidth(0); cards.setMinWidth(0);
 		cards.prefTileWidthProperty().bind(Bindings.createDoubleBinding(() -> {
-			double width = Math.max(280, cardsScroll.getViewportBounds().getWidth() - 6);
-			return width >= 760 ? (width - 18) / 2 : width;
-		}, cardsScroll.viewportBoundsProperty()));
-		StackPane presentation = new StackPane(cardsScroll, table);
-		VBox.setVgrow(presentation, Priority.ALWAYS);
+			double width=Math.max(0,presentation.getWidth());
+			return width>=820 ? (width-18)/2 : width;
+		},presentation.widthProperty()));
 		FlowPane summary = new FlowPane(16, 12,
 				summary("CLIENTES", totalCount), summary("ATIVOS", activeCount), summary("PESSOAS FÍSICAS", peopleCount));
 		refreshView();
@@ -279,6 +277,7 @@ public class ClientsPage implements Page {
 
 	private TableColumn<ClientDTO, String> statusColumn() {
 		TableColumn<ClientDTO, String> column = new TableColumn<>();
+		column.setId("status");
 		column.setGraphic(header("status", "Status"));
 		column.setSortable(false);
 		column.setCellValueFactory(data -> new ReadOnlyObjectWrapper<>(data.getValue().status()));
@@ -318,16 +317,21 @@ public class ClientsPage implements Page {
 					return;
 				}
 				ClientDTO client = getTableView().getItems().get(index);
-				Button edit = linkButton("Editar", "btn-link", event -> openForm(client));
-				Button toggle = linkButton(isActive(client.status()) ? "Desativar" : "Ativar",
-						"btn-link-warning", event -> toggleStatus(client));
-				Button delete = linkButton("Excluir", "btn-link-danger", event -> delete(client));
-				HBox box = new HBox(10, edit, toggle, delete);
-				box.setAlignment(Pos.CENTER_LEFT);
-				setGraphic(box);
+				setGraphic(rowActions(client));
 			}
 		});
 		return column;
+	}
+
+	private Node rowActions(ClientDTO client) {
+		if (!shell.canManageRegistries()) return null;
+		Button edit = linkButton("Editar", "btn-link", event -> openForm(client));
+		Button toggle = linkButton(isActive(client.status()) ? "Desativar" : "Ativar",
+				"btn-link-warning", event -> toggleStatus(client));
+		Button delete = linkButton("Excluir", "btn-link-danger", event -> delete(client));
+		javafx.scene.layout.FlowPane box = new javafx.scene.layout.FlowPane(10,8, edit, toggle, delete);
+		box.setAlignment(Pos.CENTER_LEFT);
+		return box;
 	}
 
 	private Button header(String field, String title) {
@@ -373,7 +377,7 @@ public class ClientsPage implements Page {
 		setBusy(true);
 		shell.setLoading(true);
 
-		FxAsync.run(clientService::findAll, clients -> {
+		FxAsync.runLatest(this, clientService::findAll, clients -> {
 			allClients.clear();
 			allClients.addAll(clients);
 			currentPage = 1;
@@ -530,7 +534,7 @@ public class ClientsPage implements Page {
 		shell.clearError();
 		setBusy(true);
 		shell.setLoading(true);
-		FxAsync.run(() -> {
+		FxAsync.runLatest(this, () -> {
 			ClientDTO updated = clientService.update(client.id(), form.toUpdateRequest());
 			auditLog.record(AuditLog.STATUS_CHANGE, AuditLog.CLIENT, idOf(client),
 					Map.of("status", nextStatus));
@@ -564,7 +568,7 @@ public class ClientsPage implements Page {
 		shell.clearError();
 		setBusy(true);
 		shell.setLoading(true);
-		FxAsync.run(() -> {
+		FxAsync.runLatest(this, () -> {
 			clientService.delete(client.id());
 			auditLog.record(AuditLog.DELETE, AuditLog.CLIENT, idOf(client), Map.of());
 			return Boolean.TRUE;

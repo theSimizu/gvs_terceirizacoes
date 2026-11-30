@@ -19,7 +19,8 @@ public class UserManagementService {
     public UserResponse updateRole(UUID id, UserRole role, UUID actor) {
         var accounts=users.lockAll();
         // Recheck after taking the lock: another administrator may have changed this actor.
-        var acting=accounts.stream().filter(u -> u.getId().equals(actor)).findFirst().orElseThrow();
+        var acting=accounts.stream().filter(u -> u.getId().equals(actor)).findFirst()
+                .orElseThrow(() -> new ApiException("Invalid or expired token",HttpStatus.UNAUTHORIZED));
         if (acting.getRole()!=UserRole.ADM) throw new ApiException("Administrator role required",HttpStatus.FORBIDDEN);
         var target=accounts.stream().filter(u -> u.getId().equals(id)).findFirst()
                 .orElseThrow(() -> new ApiException("User not found",HttpStatus.NOT_FOUND));

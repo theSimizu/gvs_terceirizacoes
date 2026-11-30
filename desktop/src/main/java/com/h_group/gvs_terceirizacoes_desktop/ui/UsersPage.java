@@ -20,9 +20,9 @@ final class UsersPage implements Page {
 	public Node action() { return refresh; }
 	public Node build() { return entries; }
 	public void onShow() {
-		shell.clearError(); refresh.setDisable(true);
-		FxAsync.run(service::findAll, users -> {
-			entries.getChildren().clear(); refresh.setDisable(false);
+		shell.clearError(); refresh.setDisable(true); entries.setDisable(true);
+		FxAsync.runLatest(this, service::findAll, users -> {
+			entries.getChildren().clear(); refresh.setDisable(false); entries.setDisable(false);
 			users.forEach(user -> {
 				Label name=new Label(user.name()+" · "+user.email()); name.setWrapText(true);
 				Label role=new Label(user.isAdministrator()?"Administrador":"Usuário");
@@ -41,7 +41,7 @@ final class UsersPage implements Page {
 		confirm.getButtonTypes().setAll(apply,ButtonType.CANCEL);
 		if (DialogDesignAction.show(confirm).orElse(ButtonType.CANCEL)!=apply) return;
 		entries.setDisable(true);
-		FxAsync.run(() -> service.updateRole(user.id(),user.isAdministrator()?"user":"adm"),saved -> {
+		FxAsync.runLatest(this, () -> service.updateRole(user.id(),user.isAdministrator()?"user":"adm"),saved -> {
 			entries.setDisable(false); onShow();
 		},this::failure);
 	}

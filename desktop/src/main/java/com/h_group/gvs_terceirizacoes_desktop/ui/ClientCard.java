@@ -47,6 +47,7 @@ final class ClientCard {
 		phone.setOnAction(event -> openWhatsApp.accept(client.phone()));
 		VBox card = new VBox(10, top, type, title, document, email, phone);
 		card.getStyleClass().add("client-card");
+		if(client.address()!=null && !client.address().isBlank()) card.getChildren().add(label(client.address(),"client-address"));
 		card.setMinWidth(0);
 		card.setMaxWidth(Double.MAX_VALUE);
 		if (editable) {

@@ -386,13 +386,6 @@ Projeto Interdisciplinar do **3º semestre** do Curso Superior de Tecnologia em 
       <sub><code>@lbpb293</code></sub>
     </td>
     <td align="center" width="150">
-      <a href="https://github.com/mcroceg">
-        <img src="https://github.com/mcroceg.png?size=100" width="90" alt="Matheus Croce Garcia" /><br />
-        <sub><b>Matheus Croce</b></sub>
-      </a><br />
-      <sub><code>@mcroceg</code></sub>
-    </td>
-    <td align="center" width="150">
       <a href="https://github.com/theSimizu">
         <img src="https://github.com/theSimizu.png?size=100" width="90" alt="Vitor Simizu" /><br />
         <sub><b>Vitor Simizu</b></sub>

@@ -7,11 +7,14 @@ import static org.mockito.Mockito.mock;
 import com.h_group.gvs_terceirizacoes_desktop.service.AuthService;
 import com.h_group.gvs_terceirizacoes_desktop.session.AuthSession;
 import com.h_group.gvs_terceirizacoes_desktop.validation.AuthValidator;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import javafx.application.Platform;
 import javafx.geometry.Rectangle2D;
+import javafx.scene.image.Image;
+import javafx.scene.image.PixelFormat;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
@@ -45,6 +48,11 @@ class WindowBoundsTest {
 			assertTrue(stage.getHeight() <= bounds.getHeight());
 			assertTrue(stage.getMinWidth() <= stage.getWidth());
 			assertTrue(stage.getMinHeight() <= stage.getHeight());
+			assertEquals(List.of(32.0, 128.0), stage.getIcons().stream().map(Image::getWidth).toList());
+			for (Image icon : stage.getIcons()) {
+				assertEquals(icon.getWidth(), icon.getHeight());
+				assertEquals(PixelFormat.Type.BYTE_BGRA_PRE, icon.getPixelReader().getPixelFormat().getType());
+			}
 			return null;
 		});
 		Platform.runLater(task);

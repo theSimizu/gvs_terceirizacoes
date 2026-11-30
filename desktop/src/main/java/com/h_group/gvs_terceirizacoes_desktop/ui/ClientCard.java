@@ -72,7 +72,7 @@ final class ClientCard {
 
 	private static Button button(String text, String style, Runnable action) {
 		Button button = new Button(text);
-		button.getStyleClass().add(style);
+		button.getStyleClass().addAll(style, "action-button");
 		button.setOnAction(event -> action.run());
 		return button;
 	}

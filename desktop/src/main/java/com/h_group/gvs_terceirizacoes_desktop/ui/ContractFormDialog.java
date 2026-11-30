@@ -58,7 +58,6 @@ public class ContractFormDialog {
 
 	private final ComboBox<String> statusBox = new ComboBox<>();
 
-	private final Label errorLabel = new Label();
 
 	private String submitLabel;
 
@@ -162,10 +161,6 @@ public class ContractFormDialog {
 		endDatePicker.getStyleClass().add("form-input");
 		statusBox.getStyleClass().add("form-input");
 
-		errorLabel.getStyleClass().add("form-error");
-		errorLabel.setWrapText(true);
-		errorLabel.setVisible(false);
-		errorLabel.setManaged(false);
 
 		clientSearch=ChoiceSearch.attach(clientBox,clients,c -> c.legalName()+" "+c.cnpj()+" "+c.email(),"Pesquisar cliente por nome ou documento");
 		providerSearch=ChoiceSearch.attach(providerBox,providers,p -> p.name()+" "+p.taxId()+" "+p.specialty(),"Pesquisar prestador por nome ou especialidade");
@@ -177,8 +172,7 @@ public class ContractFormDialog {
 				field("Valor Acordado", valueField),
 				field("Data de Início", startDatePicker),
 				field("Data de Término", endDatePicker),
-				field("Status", statusBox),
-				errorLabel);
+				field("Status", statusBox));
 		content.getStyleClass().add("dialog-content");
 		pane.setContent(DialogDesign.form(content));
 
@@ -278,7 +272,6 @@ public class ContractFormDialog {
 			showError(error.get());
 			return;
 		}
-		hideError();
 
 		ContractForm form = new ContractForm(clientId, providerId, startDatePicker.getValue(),
 				endDatePicker.getValue(), agreedValue, statusBox.getValue());
@@ -316,14 +309,6 @@ public class ContractFormDialog {
 
 	private void showError(String text) {
 		DialogDesign.validation(dialog.getDialogPane().getScene().getWindow(), text);
-		errorLabel.setText(text);
-		errorLabel.setVisible(true);
-		errorLabel.setManaged(true);
-	}
-
-	private void hideError() {
-		errorLabel.setVisible(false);
-		errorLabel.setManaged(false);
 	}
 
 	private String describe(Throwable throwable) {

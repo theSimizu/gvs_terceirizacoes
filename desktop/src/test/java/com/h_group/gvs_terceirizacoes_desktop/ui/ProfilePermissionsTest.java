@@ -53,7 +53,7 @@ class ProfilePermissionsTest {
 				Parent root = (Parent) page.build();
 				TableView<?> table = findTable(root);
 				assertEquals(editable, table.getColumns().getLast().isVisible(), page.title());
-				HBox actions = (HBox) page.action();
+				javafx.scene.layout.Pane actions = (javafx.scene.layout.Pane) page.action();
 				Button create = (Button) actions.getChildren().getLast();
 				assertEquals(editable, create.isVisible(), page.title());
 				assertEquals(editable, create.isManaged(), page.title());

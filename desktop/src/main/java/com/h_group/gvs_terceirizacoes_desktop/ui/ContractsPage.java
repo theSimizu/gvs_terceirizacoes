@@ -10,7 +10,6 @@ import com.h_group.gvs_terceirizacoes_desktop.service.ContractService;
 import com.h_group.gvs_terceirizacoes_desktop.service.ProviderService;
 import com.h_group.gvs_terceirizacoes_desktop.validation.ContractValidator;
 import java.math.BigDecimal;
-import java.net.URL;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -32,8 +31,6 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
-import javafx.scene.control.Dialog;
-import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
@@ -50,7 +47,6 @@ public class ContractsPage implements Page {
 
 	private static final String ACTIVE = "active";
 
-	private static final String STYLESHEET = "/css/app.css";
 
 	private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
@@ -90,7 +86,7 @@ public class ContractsPage implements Page {
 
 	private final Button nextButton = new Button("Próxima");
 
-	private final HBox actions = new HBox(12, refreshButton, newButton);
+	private final javafx.scene.layout.FlowPane actions = new javafx.scene.layout.FlowPane(12,8, refreshButton, newButton);
 
 	private String sortField = "client";
 
@@ -145,12 +141,12 @@ public class ContractsPage implements Page {
 		table.setMinHeight(160);
 		table.setMaxHeight(420);
 
-		HBox pagination = new HBox(12, previousButton, pageLabel, nextButton);
+		javafx.scene.layout.FlowPane pagination = new javafx.scene.layout.FlowPane(10, 6, previousButton, pageLabel, nextButton);
 		pagination.getStyleClass().add("pagination-bar");
 		pagination.setAlignment(Pos.CENTER_LEFT);
 
 		refreshView();
-		return new VBox(16, toolbar, ResponsiveTable.wrap(table,this::rowActions), pagination);
+		return new VBox(16, toolbar, pagination, ResponsiveTable.wrap(table,this::rowActions));
 	}
 
 	@Override
@@ -178,7 +174,6 @@ public class ContractsPage implements Page {
 	private void configureTable() {
 		table.getStyleClass().add("data-table");
 		table.setEditable(false);
-		table.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
 
 		TableColumn<ContractDTO, String> client = sortedColumn("client", "Cliente",
 				contract -> clientName(contract));
@@ -197,10 +192,11 @@ public class ContractsPage implements Page {
 		TableColumn<ContractDTO, String> status = statusColumn();
 		status.setPrefWidth(120);
 		TableColumn<ContractDTO, Void> actionsColumn = actionsColumn();
-		actionsColumn.setPrefWidth(310);
+		actionsColumn.setId("row-actions");
 		UiPreferences.get().observe(table, settings -> {
-			double width = 310.0 * settings.fontPercent() / 100;
-			actionsColumn.setMinWidth(width); actionsColumn.setPrefWidth(width);
+			double width = 86 + 155 * settings.fontPercent() / 100.0;
+			actionsColumn.setMinWidth(width);
+			actionsColumn.setPrefWidth(width);
 		});
 
 		TableColumn<ContractDTO,String> number = sortedColumn("number", "Número", ContractDTO::displayNumber);
@@ -586,7 +582,7 @@ public class ContractsPage implements Page {
 		alert.setTitle(title);
 		alert.setHeaderText(header);
 		alert.setContentText(content);
-		styleDialog(alert);
+		DialogDesign.style(alert, shell.window());
 
 		ButtonType confirm = new ButtonType(confirmText, ButtonBar.ButtonData.OK_DONE);
 		ButtonType cancel = new ButtonType("Cancelar", ButtonBar.ButtonData.CANCEL_CLOSE);
@@ -601,20 +597,12 @@ public class ContractsPage implements Page {
 		alert.setTitle("Cadastro incompleto");
 		alert.setHeaderText("Cadastre um cliente e um prestador antes de criar contratos.");
 		alert.setContentText("Acesse as seções Clientes e Prestadores para cadastrá-los.");
-		styleDialog(alert);
+		DialogDesign.style(alert, shell.window());
 		alert.getButtonTypes().setAll(new ButtonType("OK", ButtonBar.ButtonData.OK_DONE));
 		DialogDesignAction.show(alert);
 	}
 
-	private void styleDialog(Dialog<?> dialog) {
-		DialogPane pane = dialog.getDialogPane();
-		pane.getStyleClass().add("app-dialog");
-		UiPreferences.get().attach(pane);
-		URL stylesheet = ContractsPage.class.getResource(STYLESHEET);
-		if (stylesheet != null) {
-			pane.getStylesheets().add(stylesheet.toExternalForm());
-		}
-	}
+
 
 	private void handleFailure(Throwable failure, String fallback) {
 		if (failure instanceof ApiException apiException && apiException.getStatus() == 401) {

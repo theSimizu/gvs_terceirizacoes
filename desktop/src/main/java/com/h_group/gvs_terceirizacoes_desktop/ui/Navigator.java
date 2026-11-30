@@ -3,12 +3,10 @@ package com.h_group.gvs_terceirizacoes_desktop.ui;
 import com.h_group.gvs_terceirizacoes_desktop.service.AuthService;
 import com.h_group.gvs_terceirizacoes_desktop.session.AuthSession;
 import com.h_group.gvs_terceirizacoes_desktop.validation.AuthValidator;
-import java.io.InputStream;
 import java.net.URL;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.scene.image.Image;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.layout.VBox;
@@ -29,7 +27,6 @@ public class Navigator {
 	private static final String TITLE = "GVS Terceirizações";
 	private static final String AUTH_STYLESHEET = "/css/auth.css";
 	private static final String APP_STYLESHEET = "/css/app.css";
-	private static final String LOGO = "/images/logo.png";
 
 	private final AuthService authService;
 	private final AuthSession authSession;
@@ -43,7 +40,7 @@ public class Navigator {
 		stage.initStyle(StageStyle.DECORATED);
 		stage.setResizable(true);
 		stage.setTitle(TITLE);
-		loadIcon();
+		stage.getIcons().setAll(CompanyIcon.load());
 		Rectangle2D bounds = Screen.getPrimary().getVisualBounds();
 		double availableWidth = Math.max(1, bounds.getWidth() - 32);
 		double availableHeight = Math.max(1, bounds.getHeight() - 32);
@@ -96,10 +93,6 @@ public class Navigator {
 		if (stylesheet != null) {
 			scene.getStylesheets().add(stylesheet.toExternalForm());
 		}
-	}
-
-	private void loadIcon() {
-		stage.getIcons().setAll(CompanyIcon.create(64), CompanyIcon.create(256));
 	}
 
 }

@@ -5,7 +5,6 @@ import com.h_group.gvs_terceirizacoes_desktop.dto.ProviderDTO;
 import com.h_group.gvs_terceirizacoes_desktop.service.AuditLog;
 import com.h_group.gvs_terceirizacoes_desktop.service.ProviderService;
 import com.h_group.gvs_terceirizacoes_desktop.validation.ProviderValidator;
-import java.net.URL;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -25,8 +24,6 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
-import javafx.scene.control.Dialog;
-import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
@@ -41,7 +38,6 @@ public class ProvidersPage implements Page {
 
 	private static final int PAGE_SIZE = 10;
 
-	private static final String STYLESHEET = "/css/app.css";
 
 	private final AppShell shell;
 
@@ -75,7 +71,7 @@ public class ProvidersPage implements Page {
 
 	private final Button nextButton = new Button("Próxima");
 
-	private final HBox actions = new HBox(12, refreshButton, newButton);
+	private final javafx.scene.layout.FlowPane actions = new javafx.scene.layout.FlowPane(12,8, refreshButton, newButton);
 
 	private String sortField = "name";
 
@@ -128,12 +124,12 @@ public class ProvidersPage implements Page {
 		table.setMinHeight(160);
 		table.setMaxHeight(420);
 
-		HBox pagination = new HBox(12, previousButton, pageLabel, nextButton);
+		javafx.scene.layout.FlowPane pagination = new javafx.scene.layout.FlowPane(10, 6, previousButton, pageLabel, nextButton);
 		pagination.getStyleClass().add("pagination-bar");
 		pagination.setAlignment(Pos.CENTER_LEFT);
 
 		refreshView();
-		return new VBox(16, toolbar, ResponsiveTable.wrap(table,this::rowActions), pagination);
+		return new VBox(16, toolbar, pagination, ResponsiveTable.wrap(table,this::rowActions));
 	}
 
 	@Override
@@ -161,7 +157,6 @@ public class ProvidersPage implements Page {
 	private void configureTable() {
 		table.getStyleClass().add("data-table");
 		table.setEditable(false);
-		table.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
 
 		TableColumn<ProviderDTO, String> name = sortedColumn("name", "Nome", ProviderDTO::name);
 		name.setPrefWidth(220);
@@ -175,10 +170,11 @@ public class ProvidersPage implements Page {
 		TableColumn<ProviderDTO, Boolean> status = statusColumn();
 		status.setPrefWidth(120);
 		TableColumn<ProviderDTO, Void> actionsColumn = actionsColumn();
-		actionsColumn.setPrefWidth(390);
+		actionsColumn.setId("row-actions");
 		UiPreferences.get().observe(table, settings -> {
-			double width = 390.0 * settings.fontPercent() / 100;
-			actionsColumn.setMinWidth(width); actionsColumn.setPrefWidth(width);
+			double width = 100 + 192 * settings.fontPercent() / 100.0;
+			actionsColumn.setMinWidth(width);
+			actionsColumn.setPrefWidth(width);
 		});
 
 		table.getColumns().setAll(name, taxId, specialty, phone, status, actionsColumn);
@@ -255,7 +251,7 @@ public class ProvidersPage implements Page {
 		Button toggle = linkButton(provider.available() ? "Marcar Ocupado" : "Marcar Disponível",
 				"btn-link-warning", event -> toggleAvailability(provider));
 		Button delete = linkButton("Excluir", "btn-link-danger", event -> delete(provider));
-		javafx.scene.layout.FlowPane box = new javafx.scene.layout.FlowPane(10,8, edit, toggle, delete);
+		javafx.scene.layout.FlowPane box = new javafx.scene.layout.FlowPane(6,8, edit, toggle, delete);
 		box.setAlignment(Pos.CENTER_LEFT);
 		return box;
 	}
@@ -464,7 +460,7 @@ public class ProvidersPage implements Page {
 		alert.setTitle("Excluir prestador");
 		alert.setHeaderText("Excluir \"" + provider.name() + "\"?");
 		alert.setContentText("Esta ação não pode ser desfeita.");
-		styleDialog(alert);
+		DialogDesign.style(alert, shell.window());
 
 		ButtonType confirm = new ButtonType("Excluir", ButtonBar.ButtonData.OK_DONE);
 		ButtonType cancel = new ButtonType("Cancelar", ButtonBar.ButtonData.CANCEL_CLOSE);
@@ -492,15 +488,7 @@ public class ProvidersPage implements Page {
 		});
 	}
 
-	private void styleDialog(Dialog<?> dialog) {
-		DialogPane pane = dialog.getDialogPane();
-		pane.getStyleClass().add("app-dialog");
-		UiPreferences.get().attach(pane);
-		URL stylesheet = ProvidersPage.class.getResource(STYLESHEET);
-		if (stylesheet != null) {
-			pane.getStylesheets().add(stylesheet.toExternalForm());
-		}
-	}
+
 
 	private void handleFailure(Throwable failure, String fallback) {
 		if (failure instanceof ApiException apiException && apiException.getStatus() == 401) {

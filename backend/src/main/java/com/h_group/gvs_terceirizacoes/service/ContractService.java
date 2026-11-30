@@ -21,7 +21,7 @@ import java.util.UUID;
 /**
  * Mantém contratos associados a um cliente e um prestador existentes.
  * Carrega relacionamentos dentro da transação antes de construir os DTOs.
- * As validações de período realizadas apenas no desktop não são acrescentadas aqui.
+ * Confere o período também no servidor, inclusive em atualizações parciais.
  */
 @Service
 public class ContractService {
@@ -77,6 +77,7 @@ public class ContractService {
         Client client = getClient(request.clientId());
         Provider provider = getProvider(request.providerId());
 
+        validatePeriod(request.startDate(), request.endDate());
         Contract contract = new Contract();
         contract.setNumber(numbers.next());
         contract.setClient(client);
@@ -108,7 +109,10 @@ public class ContractService {
         if (request.startDate() != null) {
             contract.setStartDate(request.startDate());
         }
-        if (request.endDate() != null) {
+        if (Boolean.TRUE.equals(request.clearEndDate())) {
+            if (request.endDate() != null) throw new ApiException("Cannot set and clear contract end date together",HttpStatus.BAD_REQUEST);
+            contract.setEndDate(null);
+        } else if (request.endDate() != null) {
             contract.setEndDate(request.endDate());
         }
         if (request.agreedValue() != null) {
@@ -118,6 +122,7 @@ public class ContractService {
             contract.setStatus(request.status());
         }
 
+        validatePeriod(contract.getStartDate(), contract.getEndDate());
         return ContractResponse.from(contractRepository.save(contract));
     }
 
@@ -129,6 +134,12 @@ public class ContractService {
     public void delete(UUID id) {
         Contract contract = getEntity(id);
         contractRepository.delete(contract);
+    }
+
+    private void validatePeriod(java.time.LocalDate start, java.time.LocalDate end) {
+        if (end != null && end.isBefore(start)) {
+            throw new ApiException("Contract end date must not be before start date", HttpStatus.BAD_REQUEST);
+        }
     }
 
     private Contract getEntity(UUID id) {

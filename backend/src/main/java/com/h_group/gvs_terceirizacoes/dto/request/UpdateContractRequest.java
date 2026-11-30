@@ -13,6 +13,10 @@ public record UpdateContractRequest(
         LocalDate startDate,
         LocalDate endDate,
         @DecimalMin("0.00") BigDecimal agreedValue,
-        ContractStatus status
+        ContractStatus status,
+        Boolean clearEndDate
 ) {
+    public UpdateContractRequest(UUID clientId, UUID providerId, LocalDate startDate, LocalDate endDate, BigDecimal agreedValue, ContractStatus status) {
+        this(clientId,providerId,startDate,endDate,agreedValue,status,false);
+    }
 }

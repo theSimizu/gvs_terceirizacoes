@@ -1,0 +1,155 @@
+{
+  "description": "Dados integralmente fictícios para apresentação acadêmica. Documentos sintéticos com dígitos verificadores; nomes, contatos e endereços não representam cadastros reais.",
+  "items": [
+    {
+      "key": "gvs-01",
+      "client": {
+        "legalName": "Vila Serena Condomínios",
+        "cnpj": "72600001000188",
+        "email": "contato@vilaserena.example",
+        "phone": "19900000101",
+        "address": "Rua das Magnólias, 248 — Jardim Primavera, Indaiatuba/SP — CEP 13340-120",
+        "status": "active"
+      },
+      "provider": {
+        "name": "Marina Duarte",
+        "taxId": "85240370168",
+        "specialty": "Limpeza e conservação",
+        "email": "marina.duarte@profissionais.example",
+        "phone": "19900000201",
+        "available": true
+      },
+      "contract": {
+        "startDate": "2026-09-01",
+        "endDate": "2026-12-15",
+        "agreedValue": 6850,
+        "status": "active"
+      },
+      "order": {
+        "description": "Higienização das áreas comuns e vidros do bloco administrativo",
+        "executionDate": "2026-11-30",
+        "status": "pending"
+      }
+    },
+    {
+      "key": "gvs-02",
+      "client": {
+        "legalName": "Horizonte Centro Empresarial",
+        "cnpj": "72600002000122",
+        "email": "contato@horizonteempresarial.example",
+        "phone": "19900000102",
+        "address": "Av. das Palmeiras, 920, bloco B — Parque Empresarial, Indaiatuba/SP — CEP 13347-310",
+        "status": "active"
+      },
+      "provider": {
+        "name": "Rafael Monteiro",
+        "taxId": "85240370249",
+        "specialty": "Portaria e controle de acesso",
+        "email": "rafael.monteiro@profissionais.example",
+        "phone": "19900000202",
+        "available": false
+      },
+      "contract": {
+        "startDate": "2026-06-01",
+        "endDate": "2027-05-31",
+        "agreedValue": 12400,
+        "status": "active"
+      },
+      "order": {
+        "description": "Controle de acesso de visitantes e conferência de entregas na portaria",
+        "executionDate": "2026-12-01",
+        "status": "in_progress"
+      }
+    },
+    {
+      "key": "gvs-03",
+      "client": {
+        "legalName": "Jardins do Sol Residencial",
+        "cnpj": "72600003000177",
+        "email": "contato@jardinsdosol.example",
+        "phone": "19900000103",
+        "address": "Rua dos Ipês, 135 — Jardim Bela Vista, Salto/SP — CEP 13320-180",
+        "status": "active"
+      },
+      "provider": {
+        "name": "Camila Nogueira",
+        "taxId": "85240370320",
+        "specialty": "Jardinagem",
+        "email": "camila.nogueira@profissionais.example",
+        "phone": "19900000203",
+        "available": true
+      },
+      "contract": {
+        "startDate": "2026-10-01",
+        "endDate": "2026-12-20",
+        "agreedValue": 2800,
+        "status": "active"
+      },
+      "order": {
+        "description": "Poda de arbustos e manutenção dos canteiros da entrada principal",
+        "executionDate": "2026-11-27",
+        "status": "completed"
+      }
+    },
+    {
+      "key": "gvs-04",
+      "client": {
+        "legalName": "Clínica Vale Sereno",
+        "cnpj": "72600004000111",
+        "email": "contato@valesereno.example",
+        "phone": "19900000104",
+        "address": "Av. Lago Sereno, 560, sala 12 — Centro, Indaiatuba/SP — CEP 13330-240",
+        "status": "active"
+      },
+      "provider": {
+        "name": "Bruno Azevedo",
+        "taxId": "85240370400",
+        "specialty": "Manutenção predial",
+        "email": "bruno.azevedo@profissionais.example",
+        "phone": "19900000204",
+        "available": true
+      },
+      "contract": {
+        "startDate": "2026-11-01",
+        "endDate": "2027-10-31",
+        "agreedValue": 9200,
+        "status": "active"
+      },
+      "order": {
+        "description": "Inspeção dos quadros elétricos e manutenção preventiva da iluminação",
+        "executionDate": "2026-12-02",
+        "status": "canceled"
+      }
+    },
+    {
+      "key": "gvs-05",
+      "client": {
+        "legalName": "Pátio das Acácias Comércio",
+        "cnpj": "72600005000166",
+        "email": "contato@patiodasacacias.example",
+        "phone": "19900000105",
+        "address": "Rua das Acácias, 780 — Vila Nova, Itu/SP — CEP 13300-450",
+        "status": "active"
+      },
+      "provider": {
+        "name": "Larissa Peixoto",
+        "taxId": "85240370591",
+        "specialty": "Recepção e atendimento",
+        "email": "larissa.peixoto@profissionais.example",
+        "phone": "19900000205",
+        "available": true
+      },
+      "contract": {
+        "startDate": "2026-08-15",
+        "endDate": "2026-12-29",
+        "agreedValue": 5600,
+        "status": "active"
+      },
+      "order": {
+        "description": "Recepção dos lojistas e organização do atendimento do estacionamento",
+        "executionDate": "2026-12-05",
+        "status": "pending"
+      }
+    }
+  ]
+}

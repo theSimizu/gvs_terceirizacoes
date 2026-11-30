@@ -48,6 +48,8 @@ public class ContractFormDialog {
 
 	private final ComboBox<ProviderDTO> providerBox = new ComboBox<>();
 
+	private TextField clientSearch;
+	private TextField providerSearch;
 	private final TextField valueField = new TextField();
 
 	private final DatePicker startDatePicker = new DatePicker();
@@ -124,9 +126,7 @@ public class ContractFormDialog {
 
 		DateControls.configure(startDatePicker);
 		DateControls.configure(endDatePicker);
-		startDatePicker.setConverter(dateConverter());
 		startDatePicker.setPromptText("dd/mm/aaaa");
-		endDatePicker.setConverter(dateConverter());
 		endDatePicker.setPromptText("dd/mm/aaaa");
 
 		statusBox.getItems().setAll(ACTIVE, CLOSED);
@@ -167,9 +167,13 @@ public class ContractFormDialog {
 		errorLabel.setVisible(false);
 		errorLabel.setManaged(false);
 
+		clientSearch=ChoiceSearch.attach(clientBox,clients,c -> c.legalName()+" "+c.cnpj()+" "+c.email(),"Pesquisar cliente por nome ou documento");
+		providerSearch=ChoiceSearch.attach(providerBox,providers,p -> p.name()+" "+p.taxId()+" "+p.specialty(),"Pesquisar prestador por nome ou especialidade");
+		VBox clientField=field("Cliente",clientBox); clientField.getChildren().add(1,clientSearch);
+		VBox providerField=field("Prestador",providerBox); providerField.getChildren().add(1,providerSearch);
 		VBox content = new VBox(12,
-				field("Cliente", clientBox),
-				field("Prestador", providerBox),
+				clientField,
+				providerField,
 				field("Valor Acordado", valueField),
 				field("Data de Início", startDatePicker),
 				field("Data de Término", endDatePicker),
@@ -261,6 +265,9 @@ public class ContractFormDialog {
 	}
 
 	private void submit() {
+		var startError=DateControls.commit(startDatePicker,"Data de início");
+		var endError=DateControls.commit(endDatePicker,"Data de término");
+		if(startError.isPresent() || endError.isPresent()) { showError(startError.orElseGet(endError::get)); return; }
 		UUID clientId = clientBox.getValue() == null ? null : clientBox.getValue().id();
 		UUID providerId = providerBox.getValue() == null ? null : providerBox.getValue().id();
 		BigDecimal agreedValue = InputMasks.parseCurrency(valueField.getText());
@@ -298,6 +305,7 @@ public class ContractFormDialog {
 		saveButton.setDisable(saving);
 		saveButton.setText(saving ? "Salvando..." : submitLabel);
 		cancelButton.setDisable(saving);
+		clientSearch.setDisable(saving); providerSearch.setDisable(saving);
 		clientBox.setDisable(saving);
 		providerBox.setDisable(saving);
 		valueField.setDisable(saving);

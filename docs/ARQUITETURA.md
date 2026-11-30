@@ -115,7 +115,7 @@ O logout limpa a sessão local. Ainda não existe revogação central de todos o
 
 As rotas de dados e `/api/auth/me` exigem token. Cadastro, login, raiz e documentação da API são públicos. O grupo de operação e o perfil determinam a autorização, conforme [a matriz de acesso](../backend/PERFIS_DE_ACESSO.md).
 
-`PUT` aceita atualização com campos opcionais: os serviços preservam os valores dos campos não enviados/nulos. Isso não oferece uma operação genérica para apagar qualquer campo com `null`.
+`PUT` aceita atualização com campos opcionais: os serviços preservam os valores dos campos não enviados/nulos. Isso não oferece uma operação genérica para apagar qualquer campo com `null`. Em contratos, `clearEndDate: true` remove explicitamente o término; a API rejeita enviar esse comando junto de uma data final. Atualizar apenas o status preserva a vigência.
 
 As escritas de aplicação usam `@Transactional`; as leituras usam transações de leitura. `EntityGraph` nos repositórios de contrato e ordem carrega os relacionamentos usados nos DTOs. Transação não substitui teste de concorrência, backup e recuperação.
 
@@ -161,7 +161,7 @@ Para compatibilidade, a API e o banco mantêm o nome histórico `cnpj` também q
 
 O código ainda usa contratos, não o modelo completo de projetos, tipos, prestações, equipes, pagamentos e avaliações dos documentos revisados. Alterar o nome de uma entidade não reconcilia esses vínculos.
 
-Também permanecem pendentes: validação dos dígitos verificadores de CPF/CNPJ e normalização dos documentos de prestadores no servidor; política uniforme de inativação; validações de período no backend; regras de transição de estado; contato/endereço múltiplos; paginação de banco; controle de alterações concorrentes; comprovação de desempenho, backup/restauração e execução em três máquinas.
+Também permanecem pendentes: validação dos dígitos verificadores de CPF/CNPJ e normalização dos documentos de prestadores no servidor; política uniforme de inativação; regras de transição de estado; contato/endereço múltiplos; paginação de banco; controle de alterações concorrentes; comprovação de desempenho, backup/restauração e execução em três máquinas.
 
 A documentação descreve o comportamento implementado e serve de base para a evolução. A presença de um pacote, tela ou teste não comprova o atendimento integral aos requisitos do PI.
 
@@ -176,3 +176,11 @@ O desktop apresenta e pesquisa number em contratos e o inclui nos novos eventos 
 GET /api/usuarios e PUT /api/usuarios/{id}/perfil seguem controller → service → repository, protegidos por JWT e perfil ADM. O serviço revalida o ator dentro do bloqueio de gravação e impede remover o próprio acesso administrativo. DTOs públicos de contas omitem senha/hash. A interface oculta ações pelo perfil local; a autorização definitiva permanece na API.
 
 O dashboard calcula avisos de contratos ativos com término entre hoje e os próximos 30 dias (inclusive), sem enviar notificações externas nem encerrar contratos automaticamente. Dados são atualizados ao entrar no painel ou clicar em Atualizar.
+
+## Refinamentos da auditoria final
+
+O servidor confere término anterior ao início tanto ao criar quanto após mesclar os campos de uma edição parcial; uma falha aborta a transação. Endereços de clientes têm limite de 255 caracteres na entrada, retornando validação antes de chegar ao banco. O gerenciamento de perfis revalida o ator sob bloqueio: ausência retorna 401, rebaixamento retorna 403 e o destino não é alterado.
+
+No desktop, datas escritas no editor são confirmadas antes da validação/gravação; datas impossíveis não são convertidas silenciosamente. Auditoria oferece Aplicar período e mantém erro de data inválida ao usar outros filtros. FxAsync associa resultados à solicitação mais recente de cada página, com remoção atômica do marcador: uma resposta antiga não substitui a nova. Navegar ou sair invalida os callbacks da página anterior. Isso não cancela requisições de gravação já enviadas; a operação no servidor pode terminar, e a próxima visita recarrega os dados. A lista de perfis restaura os controles ao retornar, inclusive se a operação anterior terminou fora da tela.
+
+A apresentação compacta traduz status/ações somente nas colunas semânticas; nomes e descrições livres são preservados. Erros gerais levam a rolagem da página ao aviso. A carga SQL acadêmica inclui number único e o contador interno; permanece separada da configuração operacional.

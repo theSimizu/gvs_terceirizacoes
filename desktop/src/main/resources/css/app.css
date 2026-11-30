@@ -666,3 +666,23 @@
 .chart-pie.order-canceled { -fx-pie-color: -gvs-chart-canceled; }
 .chart-pie.order-in_progress { -fx-pie-color: -gvs-chart-progress; }
 .chart-bar { -fx-bar-fill: -gvs-accent; }
+
+.identity-header { -fx-padding: 10px 24px; -fx-background-color: -gvs-soft; -fx-border-color: transparent transparent -gvs-border transparent; -fx-border-width: 0 0 1px 0; }
+.identity-header .brand-logo-surface { -fx-padding: 4px 8px; }
+.sidebar-header { -fx-padding: 0; }
+.profile-menu { -fx-cursor: hand; -fx-padding: 8px; -fx-background-radius: 10px; }
+.profile-menu:hover { -fx-background-color: -gvs-hover; }
+.nav-item .nav-icon { -fx-fill: transparent; }
+.data-table .table-cell { -fx-padding: 12px 16px; -fx-alignment: CENTER-LEFT; }
+.data-table .column-header { -fx-padding: 10px 16px; -fx-alignment: CENTER-LEFT; }
+.data-table .column-header .label { -fx-padding: 0; -fx-alignment: CENTER-LEFT; }
+.data-table .column-sort-button { -fx-padding: 0; -fx-alignment: CENTER-LEFT; }
+.responsive-record { -fx-background-color: -gvs-surface; -fx-padding: 20px; -fx-background-radius: 16px; -fx-border-color: -gvs-border; -fx-border-radius: 16px; }
+.legend-swatch { -fx-min-width: 12px; -fx-pref-width: 12px; -fx-max-width: 12px; -fx-min-height: 12px; -fx-pref-height: 12px; -fx-max-height: 12px; -fx-background-radius: 6px; }
+.legend-pending { -fx-background-color: -gvs-chart-pending; }
+.legend-completed { -fx-background-color: -gvs-chart-completed; }
+.legend-canceled { -fx-background-color: -gvs-chart-canceled; }
+.legend-in_progress { -fx-background-color: -gvs-chart-progress; }
+.status-menu .menu-item { -fx-padding: 10px 18px; -fx-min-width: 240px; }
+.compact-sidebar .sidebar-footer { -fx-padding: 12px; }
+.compact-sidebar .logout-button { -fx-padding: 8px; }

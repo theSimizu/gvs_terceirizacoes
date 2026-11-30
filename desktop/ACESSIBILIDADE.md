@@ -1,6 +1,6 @@
 # Aparência e acessibilidade visual
 
-Os controles ficam no topo no login e cadastro; na área autenticada, ficam dentro do cabeçalho de cada página, à direita. As mudanças são imediatas: trocar a aparência não recarrega a página nem substitui o formulário em edição.
+Os controles ficam no topo no login e cadastro; na área autenticada, compartilham uma faixa compacta com a marca, alinhados à direita. As mudanças são imediatas: trocar a aparência não recarrega a página nem substitui o formulário em edição.
 
 | Controle | Comportamento |
 |---|---|
@@ -40,8 +40,18 @@ Essas referências orientam as decisões; não representam certificação WCAG d
 
 ## Revisão de usabilidade de 29/11/2026
 
-O seletor de tema e seu dropdown usam as superfícies e cores do tema. A paleta alternativa altera também a cor dos botões principais, com teste de mudança efetiva nos modos claro e escuro. O gráfico de especialidades usa eixo numérico explícito: sem dados fica entre 0 e 1, e atualizações repetidas não fazem a escala crescer. As cores de ordens são associadas ao status, não à ordem de inclusão das fatias. Quantidades continuam disponíveis em texto.
+O seletor de tema e seu dropdown usam as superfícies e cores do tema. A paleta alternativa altera também a cor dos botões principais, com teste de mudança efetiva nos modos claro e escuro. O gráfico de ordens não usa rótulos flutuantes: uma legenda com quebra de linha exibe status e quantidades abaixo da pizza. O gráfico de especialidades usa eixo numérico explícito: sem dados fica entre 0 e 1, e atualizações repetidas não fazem a escala crescer. As cores de ordens são associadas ao status, não à ordem de inclusão das fatias. Quantidades continuam disponíveis em texto.
 
-Cards de indicadores aceitam clique, Enter e Espaço e levam à seção correspondente. Calendários de contratos incluem botão Hoje. Erros nos formulários aparecem em aviso modal ligado à janela de edição, sem exigir procurar a mensagem no fim do conteúdo. Botões administrativos têm fundo/borda e largura mínima ajustada à fonte; tabelas permitem rolagem horizontal e mostram divisórias sutis nos cabeçalhos para indicar redimensionamento.
+Cards de indicadores aceitam clique, Enter e Espaço e levam à seção correspondente. Calendários de contratos incluem botão Hoje. Erros nos formulários aparecem em aviso modal ligado à janela de edição, sem exigir procurar a mensagem no fim do conteúdo. Botões administrativos têm fundo/borda. Quando as colunas não cabem, a listagem apresenta registros com os campos identificados e ações completas, sem exigir rolagem horizontal. Em janelas largas, mantém tabelas com divisórias sutis nos cabeçalhos e padding alinhado ao conteúdo.
 
 As verificações desta revisão foram realizadas por CLI, incluindo controles, CSS e layout JavaFX sem exibir janelas. Uma revisão visual completa com usuários, leitores de tela e diferentes monitores continua necessária; não equivale a certificação de acessibilidade.
+
+## Ajustes da segunda revisão de 29/11/2026
+
+Logo original preservado na interface e no ícone nativo: o ícone é renderizado em superfície quadrada, com escala proporcional e margens, sem esticar o PNG. A lateral mantém navegação fixa; Perfis de acesso sai da lista principal e fica no menu do perfil Administrador, acessível também por teclado. Sobre usa a marca gráfica do GitHub.
+
+A tela de Clientes não cria um segundo ScrollPane: cartões e tabela crescem conforme os registros da página. As demais listagens compartilham ResponsiveTable, que escolhe tabela ou blocos de campos de acordo com o espaço disponível e a fonte. Estado de carregamento também desabilita as ações na apresentação compacta. Cabeçalhos e células usam o mesmo recuo lateral.
+
+Contratos e Auditoria usam o mesmo DateControls, com formato brasileiro e Hoje, preservando o conteúdo nativo do DatePicker. A seleção de cliente/prestador nos contratos pode ser pesquisada por nome, documento e especialidade, sem depender de acentos/pontuação. As ordens têm Limpar para busca e status, além de menus mais largos. O endereço do cliente é exibido nos cartões e pode ser mantido pelo formulário.
+
+Na revisão final, calendários confirmam também o texto digitado antes de gravar; Auditoria tem Aplicar período para confirmar edição manual. Avisos gerais ficam alcançáveis no topo da página. Consultas antigas que terminam depois de uma navegação não substituem resultados atuais; isso preserva também os estados dos controles ao voltar a uma seção.

@@ -45,6 +45,45 @@ class RoleAuthorizationIntegrationTest {
     }
 
     @Test
+    void explicitClearingDoesNotConfuseOmittedEndDateWithOpenEndedContract() throws Exception {
+        Contract existing=contract();
+        String route="/api/contratos/"+existing.getId();
+        mvc.perform(put(route).header("Authorization","Bearer "+adminToken).contentType(MediaType.APPLICATION_JSON).content("{\"endDate\":\"2026-12-01\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(put(route).header("Authorization","Bearer "+adminToken).contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"closed\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.endDate").value("2026-12-01"));
+        mvc.perform(put(route).header("Authorization","Bearer "+adminToken).contentType(MediaType.APPLICATION_JSON).content("{\"clearEndDate\":true,\"endDate\":\"2026-12-01\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get(route).header("Authorization","Bearer "+adminToken)).andExpect(jsonPath("$.endDate").value("2026-12-01"));
+        mvc.perform(put(route).header("Authorization","Bearer "+adminToken).contentType(MediaType.APPLICATION_JSON).content("{\"clearEndDate\":true}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.endDate").doesNotExist()).andExpect(jsonPath("$.status").value("closed"));
+    }
+
+    @Test
+    void rejectsInvertedContractPeriodsOnCreationAndPartialEdits() throws Exception {
+        Contract existing=contract();
+        mvc.perform(post("/api/contratos").header("Authorization","Bearer "+adminToken).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"clientId\":\"%s\",\"providerId\":\"%s\",\"startDate\":\"2026-12-10\",\"endDate\":\"2026-12-01\"}".formatted(existing.getClient().getId(),existing.getProvider().getId())))
+                .andExpect(status().isBadRequest());
+        String route="/api/contratos/"+existing.getId();
+        mvc.perform(put(route).header("Authorization","Bearer "+adminToken).contentType(MediaType.APPLICATION_JSON).content("{\"endDate\":\"2026-10-31\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(put(route).header("Authorization","Bearer "+adminToken).contentType(MediaType.APPLICATION_JSON).content("{\"endDate\":\"2026-12-01\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(put(route).header("Authorization","Bearer "+adminToken).contentType(MediaType.APPLICATION_JSON).content("{\"startDate\":\"2026-12-02\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get(route).header("Authorization","Bearer "+adminToken)).andExpect(jsonPath("$.startDate").value("2026-11-01")).andExpect(jsonPath("$.endDate").value("2026-12-01"));
+    }
+
+    @Test
+    void addressLimitReturnsValidationErrorInsteadOfDatabaseFailure() throws Exception {
+        Contract existing=contract();
+        mvc.perform(put("/api/clientes/"+existing.getClient().getId()).header("Authorization","Bearer "+adminToken)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"address\":\""+"X".repeat(256)+"\"}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.details[0].field").value("address"));
+    }
+
+    @Test
     void concurrentIssuanceNeverReusesNumbersAndBackfillIsStable() throws Exception {
         try (var executor = java.util.concurrent.Executors.newFixedThreadPool(4)) {
             var jobs = new java.util.ArrayList<java.util.concurrent.Future<String>>();

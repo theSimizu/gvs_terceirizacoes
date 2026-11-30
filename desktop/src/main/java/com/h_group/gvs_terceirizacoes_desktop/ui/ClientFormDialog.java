@@ -42,6 +42,8 @@ public class ClientFormDialog {
 
 	private final TextField phoneField = new TextField();
 
+	private final TextField addressField = new TextField();
+
 	private final ComboBox<String> statusBox = new ComboBox<>();
 
 	private final Label errorLabel = new Label();
@@ -101,10 +103,11 @@ public class ClientFormDialog {
 			cnpjField.setText(existing.cnpj());
 			emailField.setText(existing.email());
 			phoneField.setText(existing.phone());
+			addressField.setText(existing.address());
 			statusBox.setValue(ACTIVE.equalsIgnoreCase(existing.status()) ? ACTIVE : INACTIVE);
 		}
 
-		for (TextField field : List.of(legalNameField, cnpjField, emailField, phoneField)) {
+		for (TextField field : List.of(legalNameField, cnpjField, emailField, phoneField, addressField)) {
 			field.getStyleClass().add("form-input");
 		}
 		statusBox.getStyleClass().add("form-input");
@@ -119,6 +122,7 @@ public class ClientFormDialog {
 				field("CPF / CNPJ", cnpjField),
 				field("E-mail", emailField),
 				field("Telefone", phoneField),
+				field("Endereço", addressField),
 				field("Status", statusBox),
 				errorLabel);
 		content.getStyleClass().add("dialog-content");
@@ -149,6 +153,7 @@ public class ClientFormDialog {
 	}
 
 	private void submit() {
+		if(addressField.getText()!=null && addressField.getText().length()>255) { showError("O endereço deve ter até 255 caracteres."); return; }
 		Optional<String> error = validator.validate(legalNameField.getText(), cnpjField.getText(),
 				emailField.getText(), phoneField.getText());
 		if (error.isPresent()) {
@@ -162,7 +167,7 @@ public class ClientFormDialog {
 				cnpjField.getText(),
 				emailField.getText() == null ? "" : emailField.getText().trim(),
 				phoneField.getText(),
-				statusBox.getValue());
+				statusBox.getValue(), addressField.getText()==null?"":addressField.getText().trim());
 
 		setSaving(true);
 		FxAsync.run(() -> saver.apply(form), result -> {
@@ -187,6 +192,7 @@ public class ClientFormDialog {
 		cnpjField.setDisable(saving);
 		emailField.setDisable(saving);
 		phoneField.setDisable(saving);
+		addressField.setDisable(saving);
 		statusBox.setDisable(saving);
 	}
 

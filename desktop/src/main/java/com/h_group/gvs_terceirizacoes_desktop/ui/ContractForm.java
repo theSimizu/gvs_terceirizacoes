@@ -22,7 +22,7 @@ public record ContractForm(
 	}
 
 	public UpdateContractRequest toUpdateRequest() {
-		return new UpdateContractRequest(clientId, providerId, startDate, endDate, agreedValue, status);
+		return new UpdateContractRequest(clientId, providerId, startDate, endDate, agreedValue, status, endDate==null);
 	}
 
 	public Map<String, Object> toDetails() {

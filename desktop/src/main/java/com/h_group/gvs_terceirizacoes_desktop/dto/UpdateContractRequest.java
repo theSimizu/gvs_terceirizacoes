@@ -10,6 +10,10 @@ public record UpdateContractRequest(
 		LocalDate startDate,
 		LocalDate endDate,
 		BigDecimal agreedValue,
-		String status
+		String status,
+		Boolean clearEndDate
 ) {
+	public UpdateContractRequest(UUID clientId, UUID providerId, LocalDate startDate, LocalDate endDate, BigDecimal agreedValue, String status) {
+		this(clientId,providerId,startDate,endDate,agreedValue,status,false);
+	}
 }

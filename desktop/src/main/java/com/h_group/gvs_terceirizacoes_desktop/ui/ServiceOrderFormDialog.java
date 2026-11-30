@@ -93,10 +93,11 @@ public class ServiceOrderFormDialog {
 		descriptionArea.setPrefRowCount(4);
 		descriptionArea.setWrapText(true);
 
-		executionDatePicker.setConverter(dateConverter());
+		DateControls.configure(executionDatePicker);
 		executionDatePicker.setPromptText("dd/mm/aaaa");
 
 		statusBox.getItems().setAll(ServiceOrderStatuses.all());
+		statusBox.setMinWidth(0); statusBox.setPrefWidth(320); statusBox.setVisibleRowCount(6);
 		statusBox.setConverter(new StringConverter<>() {
 			@Override
 			public String toString(String status) {
@@ -218,6 +219,8 @@ public class ServiceOrderFormDialog {
 	}
 
 	private void submit() {
+		var dateError=DateControls.commit(executionDatePicker,"Data de execução");
+		if(dateError.isPresent()) { showError(dateError.get()); return; }
 		UUID contractId = contractBox.getValue() == null ? null : contractBox.getValue().id();
 		String description = descriptionArea.getText();
 

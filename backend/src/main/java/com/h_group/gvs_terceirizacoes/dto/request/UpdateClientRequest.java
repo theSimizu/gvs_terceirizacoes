@@ -11,7 +11,7 @@ public record UpdateClientRequest(
                 message = "must be a CPF with 11 digits or a CNPJ with 14 digits") String cnpj,
         @Email String email,
         @Size(min = 10, max = 20) String phone,
-        String address,
+        @Size(max = 255) String address,
         ClientStatus status
 ) {
 }

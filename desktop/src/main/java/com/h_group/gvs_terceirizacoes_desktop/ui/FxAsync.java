@@ -10,6 +10,19 @@ import javafx.concurrent.Task;
  */
 public final class FxAsync {
 
+	private static final java.util.Map<Object,Object> latest = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+	static void invalidate(Object owner) { latest.remove(owner); }
+
+	static <T> Task<T> runLatest(Object owner, Supplier<T> work, Consumer<T> success, Consumer<Throwable> failure) {
+		Object ticket = new Object(); latest.put(owner,ticket);
+		return start(work, result -> {
+			if (latest.remove(owner,ticket)) success.accept(result);
+		}, error -> {
+			if (latest.remove(owner,ticket)) failure.accept(error);
+		});
+	}
+
 	private FxAsync() {
 	}
 
@@ -21,6 +34,10 @@ public final class FxAsync {
 	 * @param onFailure callback no ciclo JavaFX quando há falha
 	 */
 	public static <T> void run(Supplier<T> work, Consumer<T> onSuccess, Consumer<Throwable> onFailure) {
+		start(work,onSuccess,onFailure);
+	}
+
+	private static <T> Task<T> start(Supplier<T> work, Consumer<T> onSuccess, Consumer<Throwable> onFailure) {
 		Task<T> task = new Task<>() {
 			@Override
 			protected T call() {
@@ -33,6 +50,7 @@ public final class FxAsync {
 		Thread thread = new Thread(task, "fx-request");
 		thread.setDaemon(true);
 		thread.start();
+		return task;
 	}
 
 }

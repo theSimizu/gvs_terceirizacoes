@@ -33,6 +33,8 @@ public class AppShell {
 
 	private static final String DASHBOARD = "dashboard";
 
+	private Page activePage;
+	private ScrollPane mainScroll;
 	private final Navigator navigator;
 	private final AuthService authService;
 	private final AuthSession authSession;
@@ -76,6 +78,7 @@ public class AppShell {
 		BorderPane root = new BorderPane();
 		root.getStyleClass().add("dashboard-root");
 		root.getProperties().put("appearance-host", appearanceHost);
+		root.setTop(buildIdentityHeader());
 		root.setLeft(buildSidebar());
 		root.setCenter(buildMain());
 		navigate(DASHBOARD);
@@ -87,6 +90,9 @@ public class AppShell {
 		if (page == null) {
 			return;
 		}
+
+		if (activePage != null) FxAsync.invalidate(activePage);
+		activePage = page;
 
 		for (Button button : navButtons) {
 			button.getStyleClass().remove("active");
@@ -122,6 +128,7 @@ public class AppShell {
 	}
 
 	public void showError(String text) {
+		if (mainScroll != null) mainScroll.setVvalue(0);
 		messageLabel.setText(text);
 		messageLabel.setVisible(true);
 		messageLabel.setManaged(true);
@@ -133,6 +140,7 @@ public class AppShell {
 	}
 
 	public void sessionExpired() {
+		pages.values().forEach(FxAsync::invalidate);
 		authService.logout();
 		navigator.showLogin("Sessão expirada. Faça login novamente.");
 	}
@@ -150,7 +158,7 @@ public class AppShell {
 	}
 
 	private VBox buildSidebar() {
-		VBox header = new VBox(BrandMark.create(124));
+		VBox header = new VBox();
 		header.getStyleClass().add("sidebar-header");
 		header.setAlignment(Pos.CENTER_LEFT);
 
@@ -158,7 +166,7 @@ public class AppShell {
 		nav.setMinHeight(0);
 		nav.getStyleClass().add("sidebar-nav");
 		VBox.setVgrow(nav, Priority.ALWAYS);
-		pages.forEach((target, page) -> nav.getChildren().add(navButton(page.title(), target)));
+		pages.forEach((target, page) -> { if (!target.equals("usuarios")) nav.getChildren().add(navButton(page.title(), target)); });
 
 		VBox footer = new VBox(12);
 		footer.getStyleClass().add("sidebar-footer");
@@ -175,12 +183,13 @@ public class AppShell {
 		Runnable arrange = () -> {
 			boolean compact = UiPreferences.get().current().fontPercent() >= 150
 					|| (sidebar.getHeight() > 0 && sidebar.getHeight() < 620);
+			sidebar.getStyleClass().remove("compact-sidebar");
+			if(compact) sidebar.getStyleClass().add("compact-sidebar");
 			sidebar.setMinWidth(compact ? 112 : 244);
 			sidebar.setPrefWidth(compact ? 112 : 244);
 			sidebar.setMaxWidth(compact ? 112 : 244);
-			header.setStyle(compact ? "-fx-padding: 16px 12px;" : "");
-			var logo = (javafx.scene.image.ImageView) ((StackPane) header.getChildren().getFirst()).getChildren().getFirst();
-			logo.setFitWidth(compact ? 64 : 124);
+			header.setStyle("-fx-padding: 0;");
+
 			for (Button button : navButtons) {
 				button.setContentDisplay(compact ? javafx.scene.control.ContentDisplay.GRAPHIC_ONLY : javafx.scene.control.ContentDisplay.LEFT);
 				button.setTooltip(new javafx.scene.control.Tooltip(button.getText()));
@@ -208,6 +217,7 @@ public class AppShell {
 			case "prestadores" -> "M3 7 H19 V19 H3 Z M7 7 V3 H15 V7 M3 12 H19 M9 11 V14 H13 V11";
 			case "contratos" -> "M5 2 H15 L19 6 V21 H5 Z M14 2 V7 H19 M8 11 H16 M8 15 H16 M8 18 H13";
 			case "ordens" -> "M4 3 H20 V21 H4 Z M8 8 L10 10 L14 6 M8 14 H16 M8 18 H16";
+			case "sobre" -> "M12 1 A11 11 0 0 0 8.5 22.4 V19.8 C5.5 20.5 5.5 18.3 4.3 17.8 C3.5 17.2 4.5 17.2 4.5 17.2 C5.5 17.3 6 18.3 6 18.3 C7 20 8.7 19.4 9 19 C9.1 18.2 9.5 17.6 10 17.3 C6.8 16.9 3.5 15.7 3.5 10.9 C3.5 9.6 4 8.5 4.8 7.6 C4.6 7 4.2 5.8 4.9 4.4 C4.9 4.4 6 4 8.5 5.7 C10.8 5.1 13.2 5.1 15.5 5.7 C18 4 19.1 4.4 19.1 4.4 C19.8 5.8 19.4 7 19.2 7.6 C20 8.5 20.5 9.6 20.5 10.9 C20.5 15.7 17.2 16.9 14 17.3 C14.8 17.8 15 18.6 15 19.8 V22.4 A11 11 0 0 0 12 1 Z";
 			case "historico" -> "M3 10 A9 9 0 1 1 5 19 M3 3 V10 H10 M12 7 V13 L16 15";
 			default -> "M2 2 H9 V9 H2 Z M14 2 H21 V9 H14 Z M2 14 H9 V21 H2 Z M14 14 H21 V21 H14 Z";
 		});
@@ -232,13 +242,25 @@ public class AppShell {
 		name.getStyleClass().add("user-name");
 		name.setWrapText(true);
 
-		Label role = new Label(authSession.isAdministrator() ? "Administrador" : "Usuário");
+		Label role = new Label(authSession.isAdministrator() ? "Administrador ▾" : "Usuário");
 		role.getStyleClass().add("user-role");
 
 		VBox details = new VBox(2, name, role);
 		HBox.setHgrow(details, Priority.ALWAYS);
 
 		HBox info = new HBox(12, avatar, details);
+		if (authSession.isAdministrator()) {
+			javafx.scene.control.MenuItem access = new javafx.scene.control.MenuItem("Gerenciar perfis de acesso");
+			access.setOnAction(event -> navigate("usuarios"));
+			javafx.scene.control.ContextMenu menu = new javafx.scene.control.ContextMenu(access);
+			info.setAccessibleRole(javafx.scene.AccessibleRole.MENU_BUTTON);
+			info.setAccessibleText("Perfil administrador. Abrir opções."); info.setFocusTraversable(true);
+			info.getStyleClass().add("profile-menu");
+			javafx.scene.control.Tooltip.install(info,new javafx.scene.control.Tooltip("Perfil administrador · gerenciar perfis de acesso"));
+			info.setOnMouseClicked(event -> menu.show(info, javafx.geometry.Side.TOP,0,0));
+			info.setOnKeyPressed(event -> { if(event.getCode()==javafx.scene.input.KeyCode.ENTER || event.getCode()==javafx.scene.input.KeyCode.SPACE) { menu.show(info,javafx.geometry.Side.TOP,0,0); event.consume(); } });
+			info.getProperties().put("profile-menu",menu);
+		}
 		info.setAlignment(Pos.CENTER_LEFT);
 		return info;
 	}
@@ -248,10 +270,21 @@ public class AppShell {
 		logoutButton.getStyleClass().add("logout-button");
 		logoutButton.setMaxWidth(Double.MAX_VALUE);
 		logoutButton.setOnAction(event -> {
+			pages.values().forEach(FxAsync::invalidate);
 			authService.logout();
 			navigator.showLogin();
 		});
 		return logoutButton;
+	}
+
+	private HBox buildIdentityHeader() {
+		Region gap = new Region(); HBox.setHgrow(gap,Priority.ALWAYS);
+		appearanceHost.setMinWidth(0); appearanceHost.setMaxWidth(680);
+		appearanceHost.setAlignment(Pos.CENTER_RIGHT);
+		HBox.setHgrow(appearanceHost,Priority.ALWAYS);
+		HBox header = new HBox(20,BrandMark.create(88),gap,appearanceHost);
+		header.setAlignment(Pos.CENTER_LEFT); header.getStyleClass().add("identity-header");
+		return header;
 	}
 
 	private ScrollPane buildMain() {
@@ -268,16 +301,26 @@ public class AppShell {
 		heading.setMinWidth(0);
 		HBox.setHgrow(heading, Priority.ALWAYS);
 		heading.setMaxWidth(650);
-		VBox tools = new VBox(10, appearanceHost, actionBox);
+		VBox tools = new VBox(10, actionBox);
 		tools.setPrefWidth(460);
 		tools.setMinWidth(260);
 		tools.setMaxWidth(500);
 		tools.setAlignment(Pos.TOP_RIGHT);
-		Region gap = new Region();
-		HBox.setHgrow(gap, Priority.ALWAYS);
-		HBox header = new HBox(16, heading, gap, tools);
+		javafx.scene.layout.GridPane header = new javafx.scene.layout.GridPane();
+		header.setHgap(20); header.setVgap(12); header.setMinWidth(0);
 		header.getStyleClass().add("top-header");
-		header.setAlignment(Pos.TOP_LEFT);
+		javafx.scene.layout.ColumnConstraints left = new javafx.scene.layout.ColumnConstraints();
+		left.setHgrow(Priority.ALWAYS); left.setMinWidth(0);
+		header.getColumnConstraints().addAll(left,new javafx.scene.layout.ColumnConstraints());
+		header.add(heading,0,0); header.add(tools,1,0);
+		java.util.function.Consumer<Boolean> arrangeHeader = narrow -> {
+			javafx.scene.layout.GridPane.setColumnIndex(tools,narrow?0:1);
+			javafx.scene.layout.GridPane.setRowIndex(tools,narrow?1:0);
+			tools.setMinWidth(0); tools.setPrefWidth(narrow?Region.USE_COMPUTED_SIZE:380);
+			tools.setMaxWidth(narrow?Double.MAX_VALUE:460);
+		};
+		header.widthProperty().addListener((o,a,b) -> arrangeHeader.accept(b.doubleValue()<740));
+		arrangeHeader.accept(true);
 
 		loadingLabel.getStyleClass().add("dashboard-loading");
 		loadingLabel.setVisible(false);
@@ -289,6 +332,7 @@ public class AppShell {
 		messageLabel.setManaged(false);
 
 		contentHost.getStyleClass().add("content-area");
+		contentHost.setMinWidth(0);
 		VBox.setVgrow(contentHost, Priority.ALWAYS);
 
 		VBox main = new VBox(12, header, loadingLabel, messageLabel, contentHost);
@@ -296,8 +340,11 @@ public class AppShell {
 		main.setMinWidth(0);
 		main.setMinHeight(Region.USE_PREF_SIZE);
 		ScrollPane scroll = new ScrollPane(main);
+		mainScroll = scroll;
 		scroll.getStyleClass().add("main-scroll");
 		scroll.setFitToWidth(true);
+		scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+		scroll.setMinWidth(0);
 		scroll.setFitToHeight(true);
 		return scroll;
 	}

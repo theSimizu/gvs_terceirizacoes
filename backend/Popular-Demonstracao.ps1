@@ -1,22 +1,30 @@
 param(
     [string]$ApiUrl = 'http://localhost:8080/api',
-    [PSCredential]$Credential
+    [PSCredential]$Credential,
+    [switch]$AtualizarExistentes
 )
 $ErrorActionPreference = 'Stop'
 if (!$Credential) {
     $email = Read-Host 'E-mail de administrador'
     $Credential = [PSCredential]::new($email, (Read-Host 'Senha (não será exibida)' -AsSecureString))
 }
+$dataset = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'dados_apresentacao.json') -Raw -Encoding utf8 | ConvertFrom-Json
 $ApiUrl = $ApiUrl.TrimEnd('/')
 $headers = @{}
 function Request-Gvs([string]$Method, [string]$Route, $Body) {
-    $parameters = @{ Method=$Method; Uri=($ApiUrl+$Route); Headers=$headers }
+    $parameters = @{Method=$Method; Uri=($ApiUrl+$Route); Headers=$headers}
     if ($null -ne $Body) {
         $parameters.ContentType='application/json; charset=utf-8'
         $parameters.Body=[Text.Encoding]::UTF8.GetBytes(($Body | ConvertTo-Json -Depth 8))
     }
     try { Invoke-RestMethod @parameters }
-    catch { throw "Não foi possível executar $Method $Route. Confira a API, a conta ADM e os dados de demonstração existentes." }
+    catch { throw "Não foi possível executar $Method $Route. Confira a API, a conta ADM e os documentos cadastrados." }
+}
+function Unique-Record($Candidates, [string]$Label) {
+    $records=@($Candidates | Where-Object { $null -ne $_ })
+    if ($records.Count -gt 1) { throw "Mais de um registro corresponde a $Label; confira os cadastros antes de continuar." }
+    if ($records.Count -eq 1) { return $records[0] }
+    return $null
 }
 try {
     $login=Request-Gvs POST '/auth/login' @{email=$Credential.UserName;password=$Credential.GetNetworkCredential().Password}
@@ -27,40 +35,41 @@ try {
     $providers=Request-Gvs GET '/prestadores' $null
     $contracts=Request-Gvs GET '/contratos' $null
     $orders=Request-Gvs GET '/ordens-servico' $null
-    $specialties=@('Limpeza','Portaria','Jardinagem','Manutenção','Recepção')
-    $names=@('Condomínio Aurora','Escritório Horizonte','Centro Comercial Ipê','Clínica Estrela','Residencial Primavera')
-    $people=@('Ana Exemplo','Bruno Exemplo','Carla Exemplo','Diego Exemplo','Elisa Exemplo')
-    $states=@('pending','in_progress','completed','canceled','pending')
-    $created=@{clientes=0;prestadores=0;contratos=0;ordens=0}
-    $today=Get-Date
-    for($i=1;$i -le 5;$i++) {
-        $clientEmail="cliente$i@demo.gvs.invalid"
-        $providerEmail="prestador$i@demo.gvs.invalid"
-        $client=@($clients | Where-Object email -EQ $clientEmail) | Select-Object -First 1
-        if ($client -and !$client.legalName.StartsWith('[DEMO GVS] ')) { throw 'E-mail reservado já utilizado fora da demonstração.' }
-        if (!$client) {
-            $client=Request-Gvs POST '/clientes' @{legalName=('[DEMO GVS] '+$names[$i-1]);cnpj=('9900000000{0:D4}' -f $i);email=$clientEmail;phone='00000000000';status='active'}
-            $created.clientes++
-        }
-        $provider=@($providers | Where-Object email -EQ $providerEmail) | Select-Object -First 1
-        if ($provider -and !$provider.name.StartsWith('[DEMO GVS] ')) { throw 'E-mail reservado já utilizado fora da demonstração.' }
-        if (!$provider) {
-            $provider=Request-Gvs POST '/prestadores' @{name=('[DEMO GVS] '+$people[$i-1]);taxId=('99000000{0:D3}' -f $i);specialty=$specialties[$i-1];email=$providerEmail;phone='00000000000';available=($i -ne 2)}
-            $created.prestadores++
-        }
-        $contract=@($contracts | Where-Object { $_.clientId -eq $client.id -and $_.providerId -eq $provider.id }) | Select-Object -First 1
-        if (!$contract) {
-            $contract=Request-Gvs POST '/contratos' @{clientId=$client.id;providerId=$provider.id;startDate=$today.AddDays(-10).ToString('yyyy-MM-dd');endDate=$today.AddDays($i*7).ToString('yyyy-MM-dd');agreedValue=(1500+$i*500);status='active'}
-            $created.contratos++
-        }
-        $description="[DEMO GVS] $($specialties[$i-1]) — atividade fictícia $i"
-        $order=@($orders | Where-Object { $_.contractId -eq $contract.id -and $_.description -eq $description }) | Select-Object -First 1
-        if (!$order) {
-            $null=Request-Gvs POST '/ordens-servico' @{contractId=$contract.id;description=$description;executionDate=$today.AddDays($i).ToString('yyyy-MM-dd');status=$states[$i-1]}
-            $created.ordens++
-        }
+    $created=0
+    $updated=0
+    $index=0
+    foreach ($item in $dataset.items) {
+        $index++
+        $legacyEmail="cliente$index@demo.gvs.invalid"
+        $client=Unique-Record ($clients | Where-Object { $_.cnpj -eq $item.client.cnpj -or $_.email -eq $item.client.email -or $_.email -eq $legacyEmail }) "cliente $index"
+        $legacy=$client -and $client.email -eq $legacyEmail
+        if ($client) {
+            $known=($client.cnpj -eq $item.client.cnpj -and $client.email -eq $item.client.email)
+            $oldKnown=$legacy -and $client.legalName.StartsWith('[DEMO GVS] ') -and $client.cnpj -eq ('9900000000{0:D4}' -f $index)
+            if (!$known -and !$oldKnown) { throw 'Conflito com um cadastro de cliente fora do conjunto de apresentação.' }
+            if ($AtualizarExistentes -or $oldKnown) { $client=Request-Gvs PUT ('/clientes/'+$client.id) $item.client; $updated++ }
+        } else { $client=Request-Gvs POST '/clientes' $item.client; $created++ }
+
+        $legacyEmail="prestador$index@demo.gvs.invalid"
+        $provider=Unique-Record ($providers | Where-Object { $_.taxId -eq $item.provider.taxId -or $_.email -eq $item.provider.email -or $_.email -eq $legacyEmail }) "prestador $index"
+        if ($provider) {
+            $known=($provider.taxId -eq $item.provider.taxId -and $provider.email -eq $item.provider.email)
+            $oldKnown=$provider.email -eq $legacyEmail -and $provider.name.StartsWith('[DEMO GVS] ') -and $provider.taxId -eq ('99000000{0:D3}' -f $index)
+            if (!$known -and !$oldKnown) { throw 'Conflito com um cadastro de prestador fora do conjunto de apresentação.' }
+            if ($AtualizarExistentes -or $oldKnown) { $provider=Request-Gvs PUT ('/prestadores/'+$provider.id) $item.provider; $updated++ }
+        } else { $provider=Request-Gvs POST '/prestadores' $item.provider; $created++ }
+
+        $contract=Unique-Record ($contracts | Where-Object { $_.clientId -eq $client.id -and $_.providerId -eq $provider.id }) "contrato $index"
+        $terms=@{clientId=$client.id;providerId=$provider.id;startDate=$item.contract.startDate;endDate=$item.contract.endDate;agreedValue=$item.contract.agreedValue;status=$item.contract.status}
+        if (!$contract) { $contract=Request-Gvs POST '/contratos' $terms; $created++ }
+        elseif ($AtualizarExistentes) { $contract=Request-Gvs PUT ('/contratos/'+$contract.id) $terms; $updated++ }
+
+        $order=Unique-Record ($orders | Where-Object { $_.contractId -eq $contract.id -and ($_.description -eq $item.order.description -or ($_.description.StartsWith('[DEMO GVS] ') -and $_.description.EndsWith("atividade fictícia $index"))) }) "ordem $index"
+        $activity=@{contractId=$contract.id;description=$item.order.description;executionDate=$item.order.executionDate;status=$item.order.status}
+        if (!$order) { $null=Request-Gvs POST '/ordens-servico' $activity; $created++ }
+        elseif ($AtualizarExistentes -or $order.description.StartsWith('[DEMO GVS] ')) { $null=Request-Gvs PUT ('/ordens-servico/'+$order.id) $activity; $updated++ }
     }
-    "Demonstração preparada: cinco clientes, cinco prestadores, cinco contratos e cinco ordens. Novos nesta execução: $($created.clientes), $($created.prestadores), $($created.contratos), $($created.ordens)."
+    "Apresentação preparada: cinco empresas, cinco profissionais, cinco contratos e cinco ordens. Criados: $created. Atualizados: $updated."
 } finally {
     $headers.Clear()
     $Credential=$null

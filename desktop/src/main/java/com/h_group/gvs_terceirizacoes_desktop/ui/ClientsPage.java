@@ -5,7 +5,6 @@ import com.h_group.gvs_terceirizacoes_desktop.dto.ClientDTO;
 import com.h_group.gvs_terceirizacoes_desktop.service.AuditLog;
 import com.h_group.gvs_terceirizacoes_desktop.service.ClientService;
 import com.h_group.gvs_terceirizacoes_desktop.validation.ClientValidator;
-import java.net.URL;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -26,12 +25,9 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
-import javafx.scene.control.Dialog;
-import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Hyperlink;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.TableCell;
@@ -54,7 +50,6 @@ public class ClientsPage implements Page {
 
 	private static final String INACTIVE = "inactive";
 
-	private static final String STYLESHEET = "/css/app.css";
 
 	private final AppShell shell;
 
@@ -92,7 +87,7 @@ public class ClientsPage implements Page {
 
 	private final Button nextButton = new Button("Próxima");
 
-	private final HBox actions = new HBox(12, refreshButton, newButton);
+	private final javafx.scene.layout.FlowPane actions = new javafx.scene.layout.FlowPane(12,8, refreshButton, newButton);
 
 	private String sortField = "legalName";
 
@@ -171,7 +166,7 @@ public class ClientsPage implements Page {
 		table.setMinHeight(160);
 		table.setMaxHeight(420);
 
-		HBox pagination = new HBox(12, previousButton, pageLabel, nextButton);
+		javafx.scene.layout.FlowPane pagination = new javafx.scene.layout.FlowPane(10, 6, previousButton, pageLabel, nextButton);
 		pagination.getStyleClass().add("pagination-bar");
 		pagination.setAlignment(Pos.CENTER_LEFT);
 
@@ -182,13 +177,13 @@ public class ClientsPage implements Page {
 		StackPane presentation = new StackPane(cards,responsiveTable);
 		presentation.setMinWidth(0); cards.setMinWidth(0);
 		cards.prefTileWidthProperty().bind(Bindings.createDoubleBinding(() -> {
-			double width=Math.max(0,presentation.getWidth());
-			return width>=820 ? (width-18)/2 : width;
-		},presentation.widthProperty()));
+			double width = Math.max(0, presentation.getWidth());
+			return width >= 820 ? Math.floor((width - cards.getHgap()) / 2) : width;
+		}, presentation.widthProperty()));
 		FlowPane summary = new FlowPane(16, 12,
 				summary("CLIENTES", totalCount), summary("ATIVOS", activeCount), summary("PESSOAS FÍSICAS", peopleCount));
 		refreshView();
-		return new VBox(20, summary, toolbar, presentation, pagination);
+		return new VBox(20, summary, toolbar, pagination, presentation);
 	}
 
 	private VBox summary(String title, Label value) {
@@ -226,7 +221,6 @@ public class ClientsPage implements Page {
 	private void configureTable() {
 		table.getStyleClass().add("data-table");
 		table.setEditable(false);
-		table.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
 
 		TableColumn<ClientDTO, String> legalName = sortedColumn("legalName", "Nome / razão social", ClientDTO::legalName);
 		legalName.setPrefWidth(260);
@@ -252,7 +246,12 @@ public class ClientsPage implements Page {
 		TableColumn<ClientDTO, String> status = statusColumn();
 		status.setPrefWidth(110);
 		TableColumn<ClientDTO, Void> actionsColumn = actionsColumn();
-		actionsColumn.setPrefWidth(220);
+		actionsColumn.setId("row-actions");
+		UiPreferences.get().observe(table, settings -> {
+			double width = 86 + 155 * settings.fontPercent() / 100.0;
+			actionsColumn.setMinWidth(width);
+			actionsColumn.setPrefWidth(width);
+		});
 
 		table.getColumns().setAll(legalName, cnpj, email, phone, status, actionsColumn);
 	}
@@ -554,7 +553,7 @@ public class ClientsPage implements Page {
 		alert.setTitle("Excluir cliente");
 		alert.setHeaderText("Excluir \"" + client.legalName() + "\"?");
 		alert.setContentText("Esta ação não pode ser desfeita.");
-		styleDialog(alert);
+		DialogDesign.style(alert, shell.window());
 
 		ButtonType confirm = new ButtonType("Excluir", ButtonBar.ButtonData.OK_DONE);
 		ButtonType cancel = new ButtonType("Cancelar", ButtonBar.ButtonData.CANCEL_CLOSE);
@@ -582,15 +581,7 @@ public class ClientsPage implements Page {
 		});
 	}
 
-	private void styleDialog(Dialog<?> dialog) {
-		DialogPane pane = dialog.getDialogPane();
-		pane.getStyleClass().add("app-dialog");
-		UiPreferences.get().attach(pane);
-		URL stylesheet = ClientsPage.class.getResource(STYLESHEET);
-		if (stylesheet != null) {
-			pane.getStylesheets().add(stylesheet.toExternalForm());
-		}
-	}
+
 
 	private void handleFailure(Throwable failure, String fallback) {
 		if (failure instanceof ApiException apiException && apiException.getStatus() == 401) {

@@ -1,6 +1,6 @@
 # Aparência e acessibilidade visual
 
-Os controles ficam no topo no login e cadastro; na área autenticada, compartilham uma faixa compacta com a marca, alinhados à direita. As mudanças são imediatas: trocar a aparência não recarrega a página nem substitui o formulário em edição.
+Abra **Aparência** no rodapé do menu lateral ou, antes de entrar, no rodapé da tela de acesso. As mudanças são imediatas e preservam os dados digitados no formulário.
 
 | Controle | Comportamento |
 |---|---|
@@ -15,13 +15,13 @@ Use Tab e Shift+Tab para percorrer os controles; Enter ou Espaço os acionam con
 
 As preferências ficam em `%USERPROFILE%/.gvs-terceirizacoes/appearance.properties`, separadas da configuração do servidor e da sessão. O arquivo contém apenas tema, porcentagem da fonte e as três opções visuais. Vale para esse computador, inclusive antes de entrar; não é uma configuração da conta nem do banco. Se não for possível gravar o arquivo, a escolha continua ativa na sessão e uma mensagem informa o problema. Arquivo ausente ou inválido usa o padrão sem impedir a abertura.
 
-A partir de 150%, o acesso usa uma disposição compacta e o painel empilha indicadores e gráficos. A lateral fica fixa e não rola com o conteúdo. Com fonte a partir de 150% ou altura inferior a 620 px, ela usa ícones com nomes acessíveis e dicas de texto para manter todas as seções alcançáveis. Área principal e formulários continuam podendo rolar quando necessário. O painel de acessibilidade usa duas colunas sem rolagem interna. As escolhas também são aplicadas aos modais e alertas. A barra nativa da janela continua seguindo o Windows.
+A partir de 150%, o acesso usa uma disposição compacta e o painel empilha indicadores e gráficos. A lateral é fixa e usa ícones acompanhados dos nomes. O menu limita o tamanho da fonte a 150% e reduz os espaçamentos em janelas baixas. A fonte escolhida, de até 200%, é aplicada à área principal e aos formulários. O painel de aparência reúne os ajustes em uma janela sem rolagem interna. A barra nativa da janela segue o Windows.
 
 ## Como foi implementado
 
 - `UiSettings`: valores e limites das escolhas.
 - `UiPreferences`: carregamento, gravação e atualização das telas abertas. Uma gravação temporária seguida de substituição preserva o arquivo anterior se a preparação falhar.
-- `AppearanceControls`: barra de controles, atalhos e painel de opções.
+- `AppearanceControls`: botão no rodapé, atalhos e painel de opções.
 - `preferences.css`: paletas e indicadores de foco. Os outros estilos usam cores semânticas e tamanhos de texto relativos.
 - `AuthLayout`, `AppShell` e `DialogDesign`: adaptação dos layouts e integração das preferências.
 - `DashboardPage`: gráficos com categorias/quantidades em texto e controle da animação.

@@ -40,7 +40,9 @@ class UiPresentationTest {
 			styles(scene);
 			root.applyCss();
 			double initial = draft.getFont().getSize();
-			Button larger = (Button) root.lookup("#appearance-larger");
+			assertNotNull(root.lookup("#appearance-open"));
+			var settingsPane = AppearanceControls.accessibilityDialog(null, preferences).getDialogPane();
+			Button larger = (Button) settingsPane.lookup("#appearance-larger");
 			for (int i = 0; i < 10; i++) larger.fire();
 			root.applyCss();
 			assertEquals(200, preferences.current().fontPercent());

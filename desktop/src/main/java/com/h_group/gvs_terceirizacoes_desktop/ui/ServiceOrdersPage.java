@@ -7,7 +7,6 @@ import com.h_group.gvs_terceirizacoes_desktop.service.AuditLog;
 import com.h_group.gvs_terceirizacoes_desktop.service.ContractService;
 import com.h_group.gvs_terceirizacoes_desktop.service.ServiceOrderService;
 import com.h_group.gvs_terceirizacoes_desktop.validation.ServiceOrderValidator;
-import java.net.URL;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -33,7 +32,6 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
-import javafx.scene.control.Dialog;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuButton;
@@ -56,7 +54,6 @@ public class ServiceOrdersPage implements Page {
 
 	private static final String ALL_STATUSES = "";
 
-	private static final String STYLESHEET = "/css/app.css";
 
 	private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
@@ -99,7 +96,7 @@ public class ServiceOrdersPage implements Page {
 
 	private final Button nextButton = new Button("Próxima");
 
-	private final HBox actions = new HBox(12, refreshButton, newButton);
+	private final javafx.scene.layout.FlowPane actions = new javafx.scene.layout.FlowPane(12,8, refreshButton, newButton);
 
 	private String sortField = "executionDate";
 
@@ -156,12 +153,12 @@ public class ServiceOrdersPage implements Page {
 		table.setMinHeight(160);
 		table.setMaxHeight(420);
 
-		HBox pagination = new HBox(12, previousButton, pageLabel, nextButton);
+		javafx.scene.layout.FlowPane pagination = new javafx.scene.layout.FlowPane(10, 6, previousButton, pageLabel, nextButton);
 		pagination.getStyleClass().add("pagination-bar");
 		pagination.setAlignment(Pos.CENTER_LEFT);
 
 		refreshView();
-		return new VBox(16, toolbar, ResponsiveTable.wrap(table,this::rowActions), pagination);
+		return new VBox(16, toolbar, pagination, ResponsiveTable.wrap(table,this::rowActions));
 	}
 
 	@Override
@@ -213,25 +210,28 @@ public class ServiceOrdersPage implements Page {
 	private void configureTable() {
 		table.getStyleClass().add("data-table");
 		table.setEditable(false);
-		table.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
 
 		TableColumn<ServiceOrderDTO, String> number = sortedColumn("number", "Nº", this::orderNumber);
 		number.setPrefWidth(90);
+		number.setMinWidth(83);
 		TableColumn<ServiceOrderDTO, String> client = sortedColumn("client", "Cliente", this::clientName);
 		client.setPrefWidth(170);
 		TableColumn<ServiceOrderDTO, String> provider = sortedColumn("provider", "Prestador", this::providerName);
 		provider.setPrefWidth(150);
 		TableColumn<ServiceOrderDTO, String> description = descriptionColumn();
 		description.setPrefWidth(220);
+		description.setMinWidth(98);
 		TableColumn<ServiceOrderDTO, LocalDate> executionDate = dateColumn();
 		executionDate.setPrefWidth(110);
 		TableColumn<ServiceOrderDTO, String> status = statusColumn();
 		status.setPrefWidth(120);
+		status.setMinWidth(125);
 		TableColumn<ServiceOrderDTO, Void> actionsColumn = actionsColumn();
-		actionsColumn.setPrefWidth(410);
+		actionsColumn.setId("row-actions");
 		UiPreferences.get().observe(table, settings -> {
-			double width = 410.0 * settings.fontPercent() / 100;
-			actionsColumn.setMinWidth(width); actionsColumn.setPrefWidth(width);
+			double width = 130 + 235 * settings.fontPercent() / 100.0;
+			actionsColumn.setMinWidth(width);
+			actionsColumn.setPrefWidth(width);
 		});
 
 		table.getColumns().setAll(number, client, provider, description, executionDate, status, actionsColumn);
@@ -310,7 +310,7 @@ public class ServiceOrdersPage implements Page {
 					setText(null);
 					return;
 				}
-				Label badge = new Label(ServiceOrderStatuses.label(status).toUpperCase(Locale.ROOT));
+				Label badge = new Label(ServiceOrderStatuses.label(status));
 				String styleClass = ServiceOrderStatuses.badgeClass(status);
 				badge.getStyleClass().addAll("status-badge",
 						styleClass == null ? "status-inactive" : styleClass);
@@ -350,6 +350,7 @@ public class ServiceOrdersPage implements Page {
 		for (String status : ServiceOrderStatuses.all()) {
 			boolean current = status.equals(order.status());
 			MenuItem item = new MenuItem(ServiceOrderStatuses.label(status) + (current ? " (atual)" : ""));
+			item.getStyleClass().add("status-option");
 			item.setDisable(current);
 			item.setOnAction(event -> changeStatus(order, status));
 			menu.getItems().add(item);
@@ -364,7 +365,7 @@ public class ServiceOrdersPage implements Page {
 		Button delete = linkButton("Excluir", "btn-link-danger", event -> delete(order));
 		delete.setVisible(shell.canDelete());
 		delete.setManaged(shell.canDelete());
-		javafx.scene.layout.FlowPane box = new javafx.scene.layout.FlowPane(8,8, details, edit, statusMenu, delete);
+		javafx.scene.layout.FlowPane box = new javafx.scene.layout.FlowPane(6,8, details, edit, statusMenu, delete);
 		box.setAlignment(Pos.CENTER_LEFT);
 		return box;
 	}
@@ -671,7 +672,7 @@ public class ServiceOrdersPage implements Page {
 		content.setPadding(new Insets(4, 0, 0, 0));
 		alert.getDialogPane().setContent(content);
 		alert.getDialogPane().setPrefWidth(460);
-		styleDialog(alert);
+		DialogDesign.style(alert, shell.window());
 		alert.getButtonTypes().setAll(new ButtonType("Fechar", ButtonBar.ButtonData.OK_DONE));
 		DialogDesignAction.show(alert);
 	}
@@ -716,7 +717,7 @@ public class ServiceOrdersPage implements Page {
 		alert.setTitle(title);
 		alert.setHeaderText(header);
 		alert.setContentText(content);
-		styleDialog(alert);
+		DialogDesign.style(alert, shell.window());
 
 		ButtonType confirm = new ButtonType(confirmText, ButtonBar.ButtonData.OK_DONE);
 		ButtonType cancel = new ButtonType("Cancelar", ButtonBar.ButtonData.CANCEL_CLOSE);
@@ -731,20 +732,12 @@ public class ServiceOrdersPage implements Page {
 		alert.setTitle("Cadastro incompleto");
 		alert.setHeaderText("Cadastre um contrato antes de registrar ordens de serviço.");
 		alert.setContentText("Acesse a seção Contratos para cadastrá-lo.");
-		styleDialog(alert);
+		DialogDesign.style(alert, shell.window());
 		alert.getButtonTypes().setAll(new ButtonType("OK", ButtonBar.ButtonData.OK_DONE));
 		DialogDesignAction.show(alert);
 	}
 
-	private void styleDialog(Dialog<?> dialog) {
-		DialogPane pane = dialog.getDialogPane();
-		pane.getStyleClass().add("app-dialog");
-		UiPreferences.get().attach(pane);
-		URL stylesheet = ServiceOrdersPage.class.getResource(STYLESHEET);
-		if (stylesheet != null) {
-			pane.getStylesheets().add(stylesheet.toExternalForm());
-		}
-	}
+
 
 	private void handleFailure(Throwable failure, String fallback) {
 		if (failure instanceof ApiException apiException && apiException.getStatus() == 401) {

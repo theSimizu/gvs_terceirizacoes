@@ -20,16 +20,27 @@ final class ResponsiveTable {
 			VBox card = new VBox(12);
 			card.getStyleClass().add("responsive-record");
 			card.setMinWidth(0);
+			TilePane fields = new TilePane(14, 10);
+			fields.setTileAlignment(javafx.geometry.Pos.TOP_LEFT);
+			fields.setMinWidth(0);
+			fields.prefTileWidthProperty().bind(javafx.beans.binding.Bindings.createDoubleBinding(() -> {
+				double width = fields.getWidth();
+				return width >= 420 ? Math.floor((width - fields.getHgap()) / 2) : width;
+			}, fields.widthProperty()));
 			for (TableColumn<T,?> column : table.getColumns()) {
 				if (!column.isVisible() || column.getCellValueFactory() == null) continue;
 				String title = column.getGraphic() instanceof Button b ? String.valueOf(b.getUserData())
 						: column.getGraphic() instanceof Label l ? l.getText() : column.getText();
 				Label caption = new Label(title);
 				caption.getStyleClass().add("form-label");
+				caption.setWrapText(true);
 				Label value = new Label(format(column,column.getCellData(item)));
 				value.setWrapText(true); value.setMinWidth(0); value.setMaxWidth(Double.MAX_VALUE);
-				card.getChildren().add(new VBox(4,caption,value));
+				VBox field = new VBox(3, caption, value);
+				field.setMinWidth(0);
+				fields.getChildren().add(field);
 			}
+			card.getChildren().add(fields);
 			Node buttons = actions.apply(item);
 			if (buttons != null) card.getChildren().add(buttons);
 			return card;
@@ -44,29 +55,51 @@ final class ResponsiveTable {
 		root.setMinWidth(0);
 		records.disableProperty().bind(table.disableProperty());
 		table.setMinWidth(0);
-		table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+		table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_NEXT_COLUMN);
+		var minimumWidths = new java.util.LinkedHashMap<TableColumn<T, ?>, Double>();
+		for (var column : table.getColumns()) {
+			if (!"row-actions".equals(column.getId())) {
+				double minimum = column.getMinWidth() > 10
+						? column.getMinWidth()
+						: Math.max(88, column.getPrefWidth() * .60);
+				minimumWidths.put(column, minimum);
+			}
+		}
 		Runnable render = () -> {
-			double scale = UiPreferences.get().current().fontPercent()/100.0;
-			double rowHeight = Math.max(72,64*scale);
-			table.setFixedCellSize(rowHeight);
-			table.setPrefHeight(Math.max(72,56*scale) + rowHeight*Math.max(1,table.getItems().size()) + 24);
-			table.setMinHeight(Region.USE_PREF_SIZE);
-			table.setMaxHeight(Region.USE_PREF_SIZE);
 			records.getChildren().clear();
 			for (T item : table.getItems()) records.getChildren().add(factory.apply(item));
 			if (table.getItems().isEmpty()) records.getChildren().add(new Label("Nenhum registro encontrado."));
 		};
 		Runnable arrange = () -> {
 			double required = table.getColumns().stream().filter(TableColumn::isVisible)
-					.mapToDouble(c -> Math.max(c.getMinWidth(),c.getPrefWidth())).sum() + 40;
-			boolean narrow = root.getWidth() < required;
+					.mapToDouble(TableColumn::getMinWidth).sum();
+			required += table.getInsets().getLeft() + table.getInsets().getRight() + 2;
+			boolean narrow = root.getWidth() > 0 && root.getWidth() < required;
+			if (narrow && !records.isManaged()) render.run();
 			table.setVisible(!narrow); table.setManaged(!narrow);
 			records.setVisible(narrow); records.setManaged(narrow);
 		};
-		table.getItems().addListener((ListChangeListener<T>) change -> render.run());
+		records.setVisible(false);
+		records.setManaged(false);
+		table.setMinHeight(Region.USE_PREF_SIZE);
+		table.setMaxHeight(Region.USE_PREF_SIZE);
+		Runnable sizeRows = () -> {
+			double height = Math.ceil(Math.max(60, 68 * UiPreferences.get().current().fontPercent() / 100.0));
+			table.setFixedCellSize(height);
+			table.setPrefHeight(Math.max(54, 46 * UiPreferences.get().current().fontPercent() / 100.0)
+					+ height * Math.max(1, table.getItems().size()));
+		};
+		table.getItems().addListener((ListChangeListener<T>) change -> {
+			sizeRows.run();
+			if (records.isManaged()) render.run();
+		});
 		root.widthProperty().addListener((o,a,b) -> arrange.run());
-		UiPreferences.get().observe(root, settings -> { render.run(); arrange.run(); });
-		render.run(); arrange.run();
+		UiPreferences.get().observe(root, settings -> {
+			double scale = settings.fontPercent() / 100.0;
+			minimumWidths.forEach((column, width) -> column.setMinWidth(Math.ceil(width * scale)));
+			sizeRows.run();
+			arrange.run();
+		});
 		return root;
 	}
 

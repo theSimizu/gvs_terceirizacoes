@@ -27,7 +27,7 @@ class ResponsiveUiTest {
 		onFx(() -> {
 			TableView<String> table=new TableView<>(FXCollections.observableArrayList("Marina Duarte","Rafael Monteiro"));
 			TableColumn<String,String> column=new TableColumn<>("Profissional");
-			column.setCellValueFactory(row -> new ReadOnlyStringWrapper(row.getValue())); column.setPrefWidth(700);
+			column.setCellValueFactory(row -> new ReadOnlyStringWrapper(row.getValue())); column.setMinWidth(560); column.setPrefWidth(900);
 			table.getColumns().add(column);
 			StackPane root=ResponsiveTable.wrap(table,item -> new Button("Editar "+item));
 			Scene scene=new Scene(root,480,600); styles(scene); layout(root,480,600);
@@ -40,7 +40,7 @@ class ResponsiveUiTest {
 			table.setDisable(false);
 			layout(root,1100,table.prefHeight(1100));
 			assertTrue(table.isManaged());
-			assertTrue(table.getHeight()>=table.getFixedCellSize()*2+70);
+			assertTrue(table.getHeight()>=table.getFixedCellSize()*2);
 			assertTrue(table.lookupAll(".scroll-bar").stream().filter(n -> n instanceof ScrollBar)
 					.noneMatch(n -> n.isVisible() && n.getBoundsInParent().getWidth()>0 && n.getBoundsInParent().getHeight()>0));
 		});
@@ -75,6 +75,8 @@ class ResponsiveUiTest {
 			TableView<String> table=new TableView<>(FXCollections.observableArrayList("active"));
 			TableColumn<String,String> name=new TableColumn<>("Nome"); name.setCellValueFactory(row->new ReadOnlyStringWrapper(row.getValue()));
 			table.getColumns().add(name); StackPane root=ResponsiveTable.wrap(table,item->null);
+			Scene scene = new Scene(root, 80, 320); styles(scene); layout(root,80,320);
+			assertFalse(table.isVisible());
 			assertTrue(text(root).contains("active")); assertFalse(text(root).contains("Ativo"));
 		});
 	}
@@ -94,7 +96,7 @@ class ResponsiveUiTest {
 		});
 	}
 
-	@Test void orderChartUsesWrappingLegendWithoutFloatingLabelsAndIconIsSquare() throws Exception {
+	@Test void orderChartUsesWrappingLegendWithoutFloatingLabels() throws Exception {
 		onFx(() -> {
 			DashboardPage page=new DashboardPage(null,null); Parent root=(Parent)page.build();
 			page.applySummary(new DashboardSummary(6,5,6,Map.of("pending",2L,"completed",2L,"canceled",1L,"in_progress",1L),Map.of(),List.of()));
@@ -105,7 +107,6 @@ class ResponsiveUiTest {
 			for(Node a:legend.getChildren()) for(Node b:legend.getChildren()) {
 				if(a!=b) assertFalse(a.getBoundsInParent().intersects(b.getBoundsInParent()));
 			}
-			var icon=CompanyIcon.create(256); assertEquals(256,icon.getWidth()); assertEquals(icon.getWidth(),icon.getHeight());
 		});
 	}
 

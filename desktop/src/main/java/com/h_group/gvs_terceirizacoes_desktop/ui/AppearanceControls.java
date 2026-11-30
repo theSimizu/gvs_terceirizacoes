@@ -1,5 +1,6 @@
 package com.h_group.gvs_terceirizacoes_desktop.ui;
 
+import javafx.application.Platform;
 import javafx.geometry.Pos;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -10,14 +11,15 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
 import javafx.stage.Window;
 import javafx.util.StringConverter;
 
@@ -31,12 +33,29 @@ final class AppearanceControls {
 	}
 
 	static Parent wrap(Parent content, Window owner, UiPreferences preferences) {
-		return frame(content, controls(owner, preferences), preferences);
+		BorderPane frame = new BorderPane(content);
+		Button appearance = button("Aparência", "Tema, tamanho da fonte e acessibilidade", "appearance-open");
+		appearance.setOnAction(event -> showAccessibility(owner, preferences));
+		if (content.getProperties().get("appearance-host") instanceof VBox host) {
+			appearance.setMaxWidth(Double.MAX_VALUE);
+			host.getChildren().setAll(appearance);
+		} else {
+			HBox footer = new HBox(appearance);
+			footer.setAlignment(Pos.CENTER_RIGHT);
+			footer.getStyleClass().add("appearance-footer");
+			frame.setBottom(footer);
+		}
+		frame.getStyleClass().add("application-frame");
+		preferences.attach(frame);
+		return frame;
 	}
 
-	static Parent controls(Window owner, UiPreferences preferences) {
+	private static Parent controls(UiPreferences preferences) {
 		ComboBox<UiSettings.Theme> theme = new ComboBox<>();
 		theme.setId("appearance-theme");
+		theme.getStyleClass().add("appearance-theme");
+		theme.setMinWidth(112);
+		theme.setVisibleRowCount(2);
 		theme.getItems().setAll(UiSettings.Theme.values());
 		theme.setConverter(new StringConverter<>() {
 			public String toString(UiSettings.Theme value) { return value == UiSettings.Theme.DARK ? "Escuro" : "Claro"; }
@@ -53,11 +72,13 @@ final class AppearanceControls {
 		percent.setId("appearance-percent");
 		smaller.setOnAction(event -> preferences.update(value -> value.withFont(value.fontPercent() - 10)));
 		larger.setOnAction(event -> preferences.update(value -> value.withFont(value.fontPercent() + 10)));
-		Button accessibility = button("Acessibilidade", "Opções de acessibilidade visual", "appearance-accessibility");
-		accessibility.setOnAction(event -> showAccessibility(owner));
-		FlowPane bar = new FlowPane(10, 8, themeLabel, theme, smaller, percent, larger, accessibility);
+		HBox themes = new HBox(8, themeLabel, theme);
+		themes.setAlignment(Pos.CENTER_LEFT);
+		HBox fontSize = new HBox(8, smaller, percent, larger);
+		fontSize.setAlignment(Pos.CENTER_LEFT);
+		FlowPane bar = new FlowPane(18, 8, themes, fontSize);
 		bar.getStyleClass().add("appearance-bar");
-		bar.setAlignment(Pos.CENTER_RIGHT);
+		bar.setAlignment(Pos.CENTER_LEFT);
 		Label notice = new Label();
 		notice.getStyleClass().add("appearance-notice");
 		notice.textProperty().bind(preferences.noticeProperty());
@@ -76,22 +97,11 @@ final class AppearanceControls {
 		return controls;
 	}
 
-	private static Parent frame(Parent content, Parent controls, UiPreferences preferences) {
-		BorderPane frame = new BorderPane(content);
-		if (content instanceof BorderPane shell && content.getStyleClass().contains("dashboard-root")) {
-			((VBox) shell.getProperties().get("appearance-host")).getChildren().add(controls);
-		} else {
-			frame.setTop(controls);
-		}
-		frame.getStyleClass().add("application-frame");
-		preferences.attach(frame);
-		return frame;
-	}
-
 	static void shortcuts(Scene scene, Window owner) {
 		UiPreferences preferences = UiPreferences.get();
 		fontShortcuts(scene, preferences);
-		scene.getAccelerators().put(new KeyCodeCombination(KeyCode.COMMA, KeyCombination.SHORTCUT_DOWN), () -> showAccessibility(owner));
+		scene.getAccelerators().put(new KeyCodeCombination(KeyCode.COMMA, KeyCombination.SHORTCUT_DOWN),
+				() -> showAccessibility(owner, preferences));
 	}
 
 	static void fontShortcuts(Scene scene, UiPreferences preferences) {
@@ -120,10 +130,18 @@ final class AppearanceControls {
 		return button;
 	}
 
-	private static void showAccessibility(Window owner) {
-		UiPreferences preferences = UiPreferences.get();
+	private static void showAccessibility(Window owner, UiPreferences preferences) {
+		accessibilityDialog(owner, preferences).showAndWait();
+	}
+
+	static Dialog<Void> accessibilityDialog(Window owner, UiPreferences preferences) {
 		Dialog<Void> dialog = new Dialog<>();
-		var pane = DialogDesign.configure(dialog, owner, "Acessibilidade", "Ajuste a apresentação para facilitar a leitura. As mudanças são aplicadas na hora.");
+		var pane = DialogDesign.configure(dialog, owner, "Aparência e acessibilidade", "As preferências valem neste computador.");
+		pane.getStyleClass().add("appearance-dialog");
+		Label heading = new Label("Aparência e acessibilidade");
+		heading.getStyleClass().add("dialog-title");
+		heading.setWrapText(true);
+		pane.setHeader(heading);
 		CheckBox contrast = new CheckBox("Alto contraste");
 		contrast.setId("accessibility-contrast");
 		CheckBox colors = new CheckBox("Paleta alternativa para distinguir cores");
@@ -133,26 +151,9 @@ final class AppearanceControls {
 		contrast.setWrapText(true);
 		colors.setWrapText(true);
 		motion.setWrapText(true);
-		Label explanation = new Label("Paleta: azul, laranja e roxo; status também por texto.\nTab: navegar · Enter: acionar\nCtrl +/−: fonte · Ctrl 0: 100%");
-		explanation.setWrapText(true);
-		explanation.getStyleClass().add("dialog-subtitle");
 		Button reset = button("Restaurar padrão", "Restaurar tema claro, fonte em 100% e opções padrão", "accessibility-reset");
 		reset.setOnAction(event -> preferences.update(value -> UiSettings.defaults()));
-		Label saved = new Label();
-		saved.textProperty().bind(javafx.beans.binding.Bindings.when(preferences.noticeProperty().isEmpty())
-				.then("As preferências valem neste computador.").otherwise(preferences.noticeProperty()));
-		saved.setWrapText(true);
-		saved.getStyleClass().add("dialog-subtitle");
-		VBox options = new VBox(14, contrast, colors, motion, reset);
-		VBox help = new VBox(14, explanation, saved);
-		javafx.scene.layout.GridPane content = new javafx.scene.layout.GridPane();
-		content.setHgap(24);
-		for (int i=0;i<2;i++) {
-			javafx.scene.layout.ColumnConstraints column = new javafx.scene.layout.ColumnConstraints();
-			column.setPercentWidth(50);
-			content.getColumnConstraints().add(column);
-		}
-		content.add(options,0,0); content.add(help,1,0);
+		VBox content = new VBox(8, controls(preferences), contrast, colors, motion, reset);
 		pane.setContent(content);
 		contrast.setOnAction(event -> preferences.update(value -> value.withContrast(contrast.isSelected())));
 		colors.setOnAction(event -> preferences.update(value -> value.withColors(colors.isSelected())));
@@ -162,8 +163,14 @@ final class AppearanceControls {
 			colors.setSelected(value.colorSafe());
 			motion.setSelected(value.reducedMotion());
 		});
-		dialog.setOnShown(event -> ((javafx.stage.Stage) dialog.getDialogPane().getScene().getWindow()).sizeToScene());
+		Runnable fitToContent = () -> {
+			if (dialog.isShowing() && pane.getScene().getWindow() instanceof Stage stage) stage.sizeToScene();
+		};
+		dialog.setOnShown(event -> fitToContent.run());
+		pane.styleProperty().addListener((observable, previous, current) -> {
+			if (dialog.isShowing()) Platform.runLater(fitToContent);
+		});
 		pane.getButtonTypes().setAll(new ButtonType("Concluir", ButtonBar.ButtonData.CANCEL_CLOSE));
-		dialog.showAndWait();
+		return dialog;
 	}
 }

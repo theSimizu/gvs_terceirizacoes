@@ -296,14 +296,14 @@ O backend verifica o perfil **atual no banco** a cada requisição protegida; a 
 
 ## ♿ Aparência e Acessibilidade Visual
 
-Os controles ficam disponíveis no topo da janela — inclusive nas telas de login e cadastro — e são aplicados instantaneamente sem recarregar formulários em edição:
+Abra **Aparência** na parte de baixo do menu lateral. No login e no cadastro, o botão fica no rodapé. As preferências são aplicadas na hora e preservam o preenchimento dos formulários.
 
 | Controle / Atalho | Comportamento |
 | :--- | :--- |
 | **Tema** | Alterna entre tema claro e tema escuro |
 | **A− / A+** (`Ctrl+-` / `Ctrl++`) | Ajusta o tamanho do texto de **80% a 200%** em passos de 10% |
 | **Restaurar fonte** (`Ctrl+0`) | Volta somente o tamanho do texto para 100% |
-| **Acessibilidade** (`Ctrl+,`) | Abre opções de **alto contraste**, **paleta alternativa** e **redução de animações** |
+| **Aparência** (`Ctrl+,`) | Abre tema, tamanho da fonte, **alto contraste**, **paleta alternativa** e **redução de animações** |
 | **Navegação por teclado** | `Tab` / `Shift+Tab`, foco visível e informações dos gráficos também exibidas em texto |
 
 As preferências são salvas localmente por computador (`%USERPROFILE%\.gvs-terceirizacoes\appearance.properties`), separadas da conta e da sessão. Fechar o desktop encerra apenas o cliente local, mantendo API e MySQL em execução.

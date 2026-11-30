@@ -46,7 +46,6 @@ public class ClientFormDialog {
 
 	private final ComboBox<String> statusBox = new ComboBox<>();
 
-	private final Label errorLabel = new Label();
 
 	private String submitLabel;
 
@@ -112,10 +111,6 @@ public class ClientFormDialog {
 		}
 		statusBox.getStyleClass().add("form-input");
 
-		errorLabel.getStyleClass().add("form-error");
-		errorLabel.setWrapText(true);
-		errorLabel.setVisible(false);
-		errorLabel.setManaged(false);
 
 		VBox content = new VBox(12,
 				field("Nome / razão social", legalNameField),
@@ -123,8 +118,7 @@ public class ClientFormDialog {
 				field("E-mail", emailField),
 				field("Telefone", phoneField),
 				field("Endereço", addressField),
-				field("Status", statusBox),
-				errorLabel);
+				field("Status", statusBox));
 		content.getStyleClass().add("dialog-content");
 		pane.setContent(DialogDesign.form(content, 0));
 
@@ -160,7 +154,6 @@ public class ClientFormDialog {
 			showError(error.get());
 			return;
 		}
-		hideError();
 
 		ClientForm form = new ClientForm(
 				legalNameField.getText() == null ? "" : legalNameField.getText().trim(),
@@ -198,14 +191,6 @@ public class ClientFormDialog {
 
 	private void showError(String text) {
 		DialogDesign.validation(dialog.getDialogPane().getScene().getWindow(), text);
-		errorLabel.setText(text);
-		errorLabel.setVisible(true);
-		errorLabel.setManaged(true);
-	}
-
-	private void hideError() {
-		errorLabel.setVisible(false);
-		errorLabel.setManaged(false);
 	}
 
 	private String describe(Throwable throwable) {

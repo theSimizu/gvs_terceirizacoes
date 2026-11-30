@@ -42,7 +42,6 @@ public class ProviderFormDialog {
 
 	private final ComboBox<Boolean> availabilityBox = new ComboBox<>();
 
-	private final Label errorLabel = new Label();
 
 	private String submitLabel;
 
@@ -109,10 +108,6 @@ public class ProviderFormDialog {
 		}
 		availabilityBox.getStyleClass().add("form-input");
 
-		errorLabel.getStyleClass().add("form-error");
-		errorLabel.setWrapText(true);
-		errorLabel.setVisible(false);
-		errorLabel.setManaged(false);
 
 		VBox content = new VBox(12,
 				field("Nome Completo", nameField),
@@ -120,8 +115,7 @@ public class ProviderFormDialog {
 				field("Especialidade / Serviço", specialtyField),
 				field("E-mail", emailField),
 				field("Telefone", phoneField),
-				field("Disponibilidade", availabilityBox),
-				errorLabel);
+				field("Disponibilidade", availabilityBox));
 		content.getStyleClass().add("dialog-content");
 		pane.setContent(DialogDesign.form(content, 0));
 
@@ -156,7 +150,6 @@ public class ProviderFormDialog {
 			showError(error.get());
 			return;
 		}
-		hideError();
 
 		ProviderForm form = new ProviderForm(
 				nameField.getText().trim(),
@@ -202,14 +195,6 @@ public class ProviderFormDialog {
 
 	private void showError(String text) {
 		DialogDesign.validation(dialog.getDialogPane().getScene().getWindow(), text);
-		errorLabel.setText(text);
-		errorLabel.setVisible(true);
-		errorLabel.setManaged(true);
-	}
-
-	private void hideError() {
-		errorLabel.setVisible(false);
-		errorLabel.setManaged(false);
 	}
 
 	private String describe(Throwable throwable) {

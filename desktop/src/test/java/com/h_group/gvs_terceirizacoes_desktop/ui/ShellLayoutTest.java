@@ -21,7 +21,7 @@ class ShellLayoutTest {
 		try { Platform.startup(ready::countDown); } catch(IllegalStateException started) { ready.countDown(); }
 		assertTrue(ready.await(15,TimeUnit.SECONDS));
 	}
-	@Test void sidebarStaysFixedAndControlsBelongToContentHeader() throws Exception {
+	@Test void sidebarKeepsNamedLinksAndPutsAppearanceInTheFooter() throws Exception {
 		onFx(() -> {
 			AuthSession session=new AuthSession(); session.store("test",new UserDTO("test","Pessoa","p@example.com","adm"));
 			PageDependencies dependencies=mock(PageDependencies.class);
@@ -31,17 +31,36 @@ class ShellLayoutTest {
 			BorderPane content=(BorderPane)new AppShell(mock(Navigator.class),mock(AuthService.class),session,dependencies).build();
 			UiPreferences preferences=new UiPreferences(temporary.resolve("layout.properties"));
 			BorderPane frame=(BorderPane)AppearanceControls.wrap(content,null,preferences);
-			Scene scene=new Scene(frame,1280,600); styles(scene);
-			frame.resize(1280,600); frame.applyCss(); frame.layout(); frame.layout();
+			Scene scene=new Scene(frame,1365,696); styles(scene);
 			assertNull(frame.getTop());
+			assertNull(content.getTop());
 			assertInstanceOf(VBox.class,content.getLeft());
 			VBox sidebar=(VBox)content.getLeft();
-			assertEquals(600-content.getTop().getLayoutBounds().getHeight(),sidebar.getHeight(),1);
-			assertEquals(112,sidebar.getWidth(),1);
-			Node footer=sidebar.getChildren().getLast();
-			assertTrue(footer.getBoundsInParent().getMaxY()<=sidebar.getHeight()+1);
-			Node controls=frame.lookup("#appearance-theme"); assertNotNull(controls);
-			assertTrue(isDescendant(controls,(Parent)content.getTop()));
+			for (int[] size : List.of(new int[]{1365,696,90}, new int[]{800,600,200})) {
+				preferences.update(settings -> settings.withFont(size[2]));
+				frame.resize(size[0],size[1]); frame.applyCss(); frame.layout(); frame.applyCss(); frame.layout();
+				assertEquals(size[1], sidebar.getHeight(), 1);
+				Node footer=sidebar.getChildren().getLast();
+				assertTrue(footer.getBoundsInParent().getMaxY()<=sidebar.getHeight()+1);
+				var links = sidebar.lookupAll(".nav-item");
+				assertEquals(7, links.size());
+				for (Node node : links) {
+					Button link = (Button) node;
+					assertEquals(ContentDisplay.LEFT, link.getContentDisplay());
+					assertFalse(link.getText().isBlank());
+					Node label = link.lookup(".text");
+					assertInstanceOf(javafx.scene.text.Text.class, label);
+					assertEquals(link.getText(), ((javafx.scene.text.Text) label).getText());
+					double linkBottom = link.localToScene(link.getLayoutBounds()).getMaxY();
+					double footerTop = footer.localToScene(footer.getLayoutBounds()).getMinY();
+					assertTrue(linkBottom <= footerTop + 1,
+							() -> size[0]+"x"+size[1]+" a "+size[2]+"%: "+link.getText()+" termina em "+linkBottom+", rodapé inicia em "+footerTop);
+				}
+			}
+			Node controls=frame.lookup("#appearance-open"); assertNotNull(controls);
+			assertTrue(isDescendant(controls,(Parent)sidebar.getChildren().getLast()));
+			assertNotNull(sidebar.lookup(".brand-logo-surface"));
+			assertTrue(sidebar.lookupAll(".scroll-pane").isEmpty());
 			assertTrue(sidebar.lookupAll(".nav-item").stream().noneMatch(node -> "usuarios".equals(node.getUserData())));
 			assertNotNull(sidebar.lookup(".profile-menu"));
 		});

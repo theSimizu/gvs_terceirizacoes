@@ -6,7 +6,7 @@ Com o servidor já ligado, abra a pasta `desktop` e dê dois cliques em **Inicia
 
 Para o novo cadastro CPF/CNPJ, cartões de clientes e telefone que abre o WhatsApp, veja [clientes e contatos](CLIENTES_E_CONTATOS.md).
 
-Para escolher tema claro/escuro, ajustar o tamanho da fonte e abrir alto contraste, paleta alternativa ou redução de animações, use os controles no topo da aplicação. Veja [aparência e acessibilidade visual](ACESSIBILIDADE.md).
+Abra **Aparência** no rodapé do menu para escolher tema claro ou escuro, tamanho da fonte, alto contraste, paleta alternativa e redução de animações. Nas telas de entrada, o botão fica embaixo. Veja [aparência e acessibilidade visual](ACESSIBILIDADE.md).
 
 A barra superior do Windows contém os botões **Minimizar**, **Maximizar/Restaurar** e **Fechar**. A janela abre centralizada, com tamanho limitado à área útil da tela para manter esses controles visíveis. Também é possível redimensionar pelas bordas.
 
@@ -74,7 +74,7 @@ Em 10/11/2026, passaram 138 testes do desktop e 36 verificações do iniciador n
 
 ## Novidades da revisão de usabilidade
 
-Após atualizar backend e desktop, feche e reabra o iniciador para carregar as classes novas. O cabeçalho contém tema/fonte/acessibilidade; a lateral permanece fixa. O painel oferece indicadores clicáveis e contratos a vencer em até 30 dias. Contratos exibem sequência/ano e calendários com Hoje. Auditoria aceita data inicial/final inclusivas. A seção Sobre explica o projeto e oferece seu link no GitHub. Administradores encontram Perfis de acesso; alterações de permissão são aplicadas pela API inclusive a sessões já existentes. Para atualizar o menu após mudança de perfil, saia e entre novamente.
+Após atualizar backend e desktop, feche e reabra o iniciador para carregar as classes novas. O menu lateral é fixo e mantém os nomes das seções visíveis, com **Aparência** na parte de baixo. O painel oferece indicadores clicáveis e contratos a vencer em até 30 dias. Contratos exibem número e ano, com **Hoje** no calendário, assim como na Auditoria. A Auditoria aceita datas inicial e final inclusivas. A seção Sobre explica o projeto e oferece o link do GitHub. Administradores encontram **Gerenciar perfis de acesso** ao clicar no próprio perfil. Alterações de permissão são aplicadas pela API inclusive a sessões já existentes. Para atualizar o menu após mudança de perfil, saia e entre novamente.
 
 ## Segunda revisão de apresentação
 

@@ -46,7 +46,6 @@ public class ServiceOrderFormDialog {
 
 	private final ComboBox<String> statusBox = new ComboBox<>();
 
-	private final Label errorLabel = new Label();
 
 	private String submitLabel;
 
@@ -123,17 +122,12 @@ public class ServiceOrderFormDialog {
 		executionDatePicker.getStyleClass().add("form-input");
 		statusBox.getStyleClass().add("form-input");
 
-		errorLabel.getStyleClass().add("form-error");
-		errorLabel.setWrapText(true);
-		errorLabel.setVisible(false);
-		errorLabel.setManaged(false);
 
 		VBox content = new VBox(12,
 				field("Contrato Vinculado", contractBox),
 				field("Descrição da Atividade", descriptionArea),
 				field("Data de Execução", executionDatePicker),
-				field("Status", statusBox),
-				errorLabel);
+				field("Status", statusBox));
 		content.getStyleClass().add("dialog-content");
 		pane.setContent(DialogDesign.form(content, 0, 1));
 
@@ -229,7 +223,6 @@ public class ServiceOrderFormDialog {
 			showError(error.get());
 			return;
 		}
-		hideError();
 
 		ServiceOrderForm form = new ServiceOrderForm(contractId, description.trim(),
 				executionDatePicker.getValue(),
@@ -265,14 +258,6 @@ public class ServiceOrderFormDialog {
 
 	private void showError(String text) {
 		DialogDesign.validation(dialog.getDialogPane().getScene().getWindow(), text);
-		errorLabel.setText(text);
-		errorLabel.setVisible(true);
-		errorLabel.setManaged(true);
-	}
-
-	private void hideError() {
-		errorLabel.setVisible(false);
-		errorLabel.setManaged(false);
 	}
 
 	private String describe(Throwable throwable) {

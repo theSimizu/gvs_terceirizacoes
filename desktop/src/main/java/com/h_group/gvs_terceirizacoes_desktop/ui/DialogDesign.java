@@ -23,19 +23,10 @@ final class DialogDesign {
 	static DialogPane configure(Dialog<?> dialog, Window owner, String title, String description) {
 		dialog.setTitle(title);
 		dialog.setResizable(true);
-		if (owner != null) {
-			dialog.initOwner(owner);
-		}
-		DialogPane pane = dialog.getDialogPane();
-		pane.getStyleClass().add("app-dialog");
+		DialogPane pane = style(dialog, owner);
 		double width = Math.min(660, Screen.getPrimary().getVisualBounds().getWidth() - 64);
 		pane.setPrefWidth(width);
 		pane.setMinWidth(Math.min(520, width));
-		URL stylesheet = DialogDesign.class.getResource("/css/app.css");
-		if (stylesheet != null) {
-			pane.getStylesheets().add(stylesheet.toExternalForm());
-		}
-		UiPreferences.get().attach(pane);
 		UiPreferences.get().observe(pane, value -> {
 			double available = Screen.getPrimary().getVisualBounds().getWidth() - 64;
 			pane.setPrefWidth(Math.min(660.0 * value.fontPercent() / 100, available));
@@ -60,6 +51,20 @@ final class DialogDesign {
 		return pane;
 	}
 
+	static DialogPane style(Dialog<?> dialog, Window owner) {
+		if (owner != null && dialog.getOwner() == null) {
+			dialog.initOwner(owner);
+		}
+		DialogPane pane = dialog.getDialogPane();
+		pane.getStyleClass().add("app-dialog");
+		URL stylesheet = DialogDesign.class.getResource("/css/app.css");
+		if (stylesheet != null) {
+			pane.getStylesheets().add(stylesheet.toExternalForm());
+		}
+		UiPreferences.get().attach(pane);
+		return pane;
+	}
+
 	static void validation(Window owner, String message) {
 		javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.WARNING);
 		configure(alert, owner, "Confira os dados", "Revise o campo indicado e tente novamente.");
@@ -67,13 +72,15 @@ final class DialogDesign {
 		text.setWrapText(true);
 		alert.getDialogPane().setContent(text);
 		alert.getButtonTypes().setAll(new javafx.scene.control.ButtonType("Entendi", javafx.scene.control.ButtonBar.ButtonData.OK_DONE));
-		alert.showAndWait();
+		DialogDesignAction.show(alert);
 	}
 
 	static void actionIcon(Dialog<?> dialog) {
 		String title = dialog.getTitle() == null ? "" : dialog.getTitle().toLowerCase(java.util.Locale.ROOT);
 		boolean danger = title.contains("excluir");
-		Label icon = new Label(danger ? "×" : title.contains("editar") ? "✎" : title.contains("status") || title.contains("encerrar") ? "↻" : "i");
+		boolean changeStatus = title.contains("status") || title.contains("encerrar")
+				|| title.contains("reativar") || title.contains("disponibilidade");
+		Label icon = new Label(danger ? "×" : title.contains("editar") ? "✎" : changeStatus ? "↻" : "i");
 		icon.getStyleClass().addAll("dialog-action-icon", danger ? "danger-icon" : "info-icon");
 		dialog.setGraphic(icon);
 		dialog.getDialogPane().getButtonTypes().forEach(type -> {

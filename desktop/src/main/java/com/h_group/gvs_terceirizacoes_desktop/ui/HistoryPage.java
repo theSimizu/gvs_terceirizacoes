@@ -3,7 +3,6 @@ package com.h_group.gvs_terceirizacoes_desktop.ui;
 import com.h_group.gvs_terceirizacoes_desktop.api.ApiException;
 import com.h_group.gvs_terceirizacoes_desktop.dto.HistoryDTO;
 import com.h_group.gvs_terceirizacoes_desktop.service.HistoryService;
-import java.net.URL;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -27,8 +26,6 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
-import javafx.scene.control.Dialog;
-import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
@@ -48,7 +45,6 @@ public class HistoryPage implements Page {
 
 	private static final String ALL = "";
 
-	private static final String STYLESHEET = "/css/app.css";
 
 	private static final DateTimeFormatter TIMESTAMP_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
 			.withZone(ZoneId.systemDefault());
@@ -91,7 +87,7 @@ public class HistoryPage implements Page {
 
 	private final Button nextButton = new Button("Próxima");
 
-	private final HBox actions = new HBox(12, refreshButton);
+	private final javafx.scene.layout.FlowPane actions = new javafx.scene.layout.FlowPane(12,8, refreshButton);
 
 	private String sortField = "date";
 
@@ -142,15 +138,18 @@ public class HistoryPage implements Page {
 		table.setMinHeight(160);
 		table.setMaxHeight(420);
 
-		HBox pagination = new HBox(12, previousButton, pageLabel, nextButton);
+		javafx.scene.layout.FlowPane pagination = new javafx.scene.layout.FlowPane(10, 6, previousButton, pageLabel, nextButton);
 		pagination.getStyleClass().add("pagination-bar");
 		pagination.setAlignment(Pos.CENTER_LEFT);
 
-		fromDate.setPromptText("De (dia/mês/ano)");
-		toDate.setPromptText("Até (dia/mês/ano)");
 		fromDate.setAccessibleText("Data inicial da auditoria");
 		toDate.setAccessibleText("Data final da auditoria");
-		DateControls.configure(fromDate); DateControls.configure(toDate);
+		DateControls.configure(fromDate);
+		DateControls.configure(toDate);
+		fromDate.getStyleClass().add("form-input");
+		toDate.getStyleClass().add("form-input");
+		fromDate.setPromptText("De (dd/mm/aaaa)");
+		toDate.setPromptText("Até (dd/mm/aaaa)");
 		fromDate.valueProperty().addListener((o,a,b) -> { currentPage=1; refreshView(); });
 		toDate.valueProperty().addListener((o,a,b) -> { currentPage=1; refreshView(); });
 		Button clear=new Button("Limpar período"); clear.getStyleClass().add("btn-secondary");
@@ -166,7 +165,7 @@ public class HistoryPage implements Page {
 		});
 		javafx.scene.layout.FlowPane period=new javafx.scene.layout.FlowPane(12,8,new Label("Período"),fromDate,toDate,applyPeriod,clear);
 		refreshView();
-		return new VBox(16, toolbar, period, ResponsiveTable.wrap(table, entry -> linkButton("Ver detalhes", "btn-secondary", event -> showDetails(entry))), pagination);
+		return new VBox(16, toolbar, period, pagination, ResponsiveTable.wrap(table, entry -> linkButton("Ver detalhes", "btn-secondary", event -> showDetails(entry))));
 	}
 
 	@Override
@@ -227,7 +226,6 @@ public class HistoryPage implements Page {
 	private void configureTable() {
 		table.getStyleClass().add("data-table");
 		table.setEditable(false);
-		table.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
 
 		TableColumn<HistoryDTO, Instant> date = dateColumn();
 		date.setPrefWidth(150);
@@ -241,7 +239,12 @@ public class HistoryPage implements Page {
 		TableColumn<HistoryDTO, String> details = detailsColumn();
 		details.setPrefWidth(300);
 		TableColumn<HistoryDTO, Void> actionsColumn = actionsColumn();
-		actionsColumn.setPrefWidth(80);
+		actionsColumn.setId("row-actions");
+		UiPreferences.get().observe(table, settings -> {
+			double width = 30 + 87 * settings.fontPercent() / 100.0;
+			actionsColumn.setMinWidth(width);
+			actionsColumn.setPrefWidth(width);
+		});
 
 		table.getColumns().setAll(date, action, entity, document, details, actionsColumn);
 	}
@@ -368,7 +371,7 @@ public class HistoryPage implements Page {
 					return;
 				}
 				HistoryDTO entry = getTableView().getItems().get(index);
-				setGraphic(linkButton("Ver", "btn-link", event -> showDetails(entry)));
+				setGraphic(linkButton("Detalhes", "btn-link", event -> showDetails(entry)));
 			}
 		});
 		return column;
@@ -586,20 +589,12 @@ public class HistoryPage implements Page {
 				+ HistoryFormats.entityLabel(entry.entity()));
 		alert.getDialogPane().setContent(content);
 		alert.getDialogPane().setPrefWidth(480);
-		styleDialog(alert);
+		DialogDesign.style(alert, shell.window());
 		alert.getButtonTypes().setAll(new ButtonType("Fechar", ButtonBar.ButtonData.OK_DONE));
 		DialogDesignAction.show(alert);
 	}
 
-	private void styleDialog(Dialog<?> dialog) {
-		DialogPane pane = dialog.getDialogPane();
-		pane.getStyleClass().add("app-dialog");
-		UiPreferences.get().attach(pane);
-		URL stylesheet = HistoryPage.class.getResource(STYLESHEET);
-		if (stylesheet != null) {
-			pane.getStylesheets().add(stylesheet.toExternalForm());
-		}
-	}
+
 
 	private void handleFailure(Throwable failure) {
 		if (failure instanceof ApiException apiException && apiException.getStatus() == 401) {

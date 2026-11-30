@@ -14,9 +14,9 @@ import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -44,7 +44,7 @@ public class AppShell {
 	private final List<Button> navButtons = new ArrayList<>();
 	private final Label pageTitle = new Label();
 	private final Label pageSubtitle = new Label();
-	private final HBox actionBox = new HBox(12);
+	private final VBox actionBox = new VBox();
 	private final Label loadingLabel = new Label("Carregando dados...");
 	private final Label messageLabel = new Label();
 	private final VBox appearanceHost = new VBox();
@@ -78,7 +78,6 @@ public class AppShell {
 		BorderPane root = new BorderPane();
 		root.getStyleClass().add("dashboard-root");
 		root.getProperties().put("appearance-host", appearanceHost);
-		root.setTop(buildIdentityHeader());
 		root.setLeft(buildSidebar());
 		root.setCenter(buildMain());
 		navigate(DASHBOARD);
@@ -119,6 +118,7 @@ public class AppShell {
 		clearError();
 		setLoading(false);
 		contentHost.getChildren().setAll(builtPages.computeIfAbsent(target, key -> page.build()));
+		mainScroll.setVvalue(0);
 		page.onShow();
 	}
 
@@ -158,7 +158,7 @@ public class AppShell {
 	}
 
 	private VBox buildSidebar() {
-		VBox header = new VBox();
+		VBox header = new VBox(BrandMark.create(82));
 		header.getStyleClass().add("sidebar-header");
 		header.setAlignment(Pos.CENTER_LEFT);
 
@@ -168,40 +168,24 @@ public class AppShell {
 		VBox.setVgrow(nav, Priority.ALWAYS);
 		pages.forEach((target, page) -> { if (!target.equals("usuarios")) nav.getChildren().add(navButton(page.title(), target)); });
 
-		VBox footer = new VBox(12);
+		VBox footer = new VBox(8);
 		footer.getStyleClass().add("sidebar-footer");
-		footer.getChildren().addAll(buildUserInfo(), buildLogoutButton());
+		footer.getChildren().addAll(appearanceHost, buildUserInfo(), buildLogoutButton());
 
 		VBox sidebar = new VBox(header, nav, footer);
 		sidebar.setMinHeight(0);
 		sidebar.getStyleClass().add("sidebar");
-		sidebar.setPrefWidth(244);
-		sidebar.setMinWidth(0);
-		sidebar.setMaxWidth(Double.MAX_VALUE);
-		sidebar.setMinWidth(220);
-		sidebar.setMaxWidth(244);
-		Runnable arrange = () -> {
-			boolean compact = UiPreferences.get().current().fontPercent() >= 150
-					|| (sidebar.getHeight() > 0 && sidebar.getHeight() < 620);
-			sidebar.getStyleClass().remove("compact-sidebar");
-			if(compact) sidebar.getStyleClass().add("compact-sidebar");
-			sidebar.setMinWidth(compact ? 112 : 244);
-			sidebar.setPrefWidth(compact ? 112 : 244);
-			sidebar.setMaxWidth(compact ? 112 : 244);
-			header.setStyle("-fx-padding: 0;");
-
-			for (Button button : navButtons) {
-				button.setContentDisplay(compact ? javafx.scene.control.ContentDisplay.GRAPHIC_ONLY : javafx.scene.control.ContentDisplay.LEFT);
-				button.setTooltip(new javafx.scene.control.Tooltip(button.getText()));
-				button.setAccessibleText(button.getText());
+		sidebar.setMinWidth(Region.USE_PREF_SIZE);
+		sidebar.setMaxWidth(Region.USE_PREF_SIZE);
+		sidebar.setPrefWidth(218);
+		sidebar.heightProperty().addListener((observable, previous, height) -> {
+			boolean compact = height.doubleValue() < 680;
+			if (compact && !sidebar.getStyleClass().contains("compact-sidebar")) {
+				sidebar.getStyleClass().add("compact-sidebar");
+			} else if (!compact) {
+				sidebar.getStyleClass().remove("compact-sidebar");
 			}
-			HBox info = (HBox) footer.getChildren().getFirst();
-			Node details = info.getChildren().getLast();
-			details.setVisible(!compact); details.setManaged(!compact);
-			info.setAccessibleText(displayName() + (authSession.isAdministrator() ? ", administrador" : ", usuário"));
-		};
-		sidebar.heightProperty().addListener((o,a,b) -> arrange.run());
-		UiPreferences.get().observe(sidebar, value -> arrange.run());
+		});
 		return sidebar;
 	}
 
@@ -211,6 +195,7 @@ public class AppShell {
 		button.setUserData(target);
 		button.setMaxWidth(Double.MAX_VALUE);
 		button.setWrapText(true);
+		button.setTooltip(new Tooltip(text));
 		SVGPath icon = new SVGPath();
 		icon.setContent(switch (target) {
 			case "clientes" -> "M7 10 A3 3 0 1 0 7 4 A3 3 0 1 0 7 10 M1 19 C1 12 13 12 13 19 M15 5 A3 3 0 0 1 15 11 M17 13 C20 14 21 16 21 19";
@@ -240,12 +225,14 @@ public class AppShell {
 
 		Label name = new Label(displayName());
 		name.getStyleClass().add("user-name");
-		name.setWrapText(true);
+		name.setMinWidth(0);
 
 		Label role = new Label(authSession.isAdministrator() ? "Administrador ▾" : "Usuário");
 		role.getStyleClass().add("user-role");
+		role.setWrapText(true);
 
 		VBox details = new VBox(2, name, role);
+		details.setMinWidth(0);
 		HBox.setHgrow(details, Priority.ALWAYS);
 
 		HBox info = new HBox(12, avatar, details);
@@ -277,24 +264,13 @@ public class AppShell {
 		return logoutButton;
 	}
 
-	private HBox buildIdentityHeader() {
-		Region gap = new Region(); HBox.setHgrow(gap,Priority.ALWAYS);
-		appearanceHost.setMinWidth(0); appearanceHost.setMaxWidth(680);
-		appearanceHost.setAlignment(Pos.CENTER_RIGHT);
-		HBox.setHgrow(appearanceHost,Priority.ALWAYS);
-		HBox header = new HBox(20,BrandMark.create(88),gap,appearanceHost);
-		header.setAlignment(Pos.CENTER_LEFT); header.getStyleClass().add("identity-header");
-		return header;
-	}
-
 	private ScrollPane buildMain() {
 		pageTitle.getStyleClass().add("page-title");
 		pageTitle.setWrapText(true);
 
 		actionBox.setAlignment(Pos.CENTER_RIGHT);
+		actionBox.setMinWidth(0);
 
-		Label eyebrow = new Label("ESPAÇO DE TRABALHO");
-		eyebrow.getStyleClass().add("header-eyebrow");
 		pageSubtitle.getStyleClass().add("page-subtitle");
 		pageSubtitle.setWrapText(true);
 		VBox heading = new VBox(4, pageTitle, pageSubtitle);
